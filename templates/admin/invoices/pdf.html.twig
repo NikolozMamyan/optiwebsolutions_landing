@@ -1,0 +1,24 @@
+{% set hidden = invoice.hiddenSections %}
+{% set texts = invoice.texts %}
+{% set label = invoice.type == 'quote' ? 'Devis' : 'Facture' %}
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow"><title>{{ label }} {{ invoice.number }}</title><style>{% include 'admin/invoices/_pdf_style.html.twig' %}</style></head>
+<body>
+<div class="top-rule"></div>
+<table class="header-table"><tr><td class="brand-cell">
+    <img class="brand-logo" src="{{ logo }}" alt="OptiWeb Solutions">
+    {% if 'activity' not in hidden and texts.activity %}<div class="brand-activity">{{ texts.activity|nl2br }}</div>{% endif %}
+    {% if 'siren' not in hidden or 'siret' not in hidden %}<div class="brand-registration">{% if 'siren' not in hidden %}<div>SIREN : 852 249 408</div>{% endif %}{% if 'siret' not in hidden %}<div>SIRET : 85224940800026</div>{% endif %}</div>{% endif %}
+</td><td class="invoice-heading"><h1>{{ label }}</h1>
+    {% if 'subtitle' not in hidden and texts.subtitle %}<div class="document-type">{{ texts.subtitle|nl2br }}</div>{% endif %}
+    <table class="document-meta"><tr><td class="label">Numéro</td><td class="value">{{ invoice.number }}</td></tr><tr><td class="label">Émis{{ invoice.type == 'invoice' ? 'e' : '' }} le</td><td class="value">{{ invoice.createdAt|date('d/m/Y', 'Europe/Paris') }}</td></tr>{% if 'period' not in hidden %}<tr><td class="label">Période</td><td class="value">{{ invoice.dateStart|date('d/m/Y') }} — {{ invoice.dateEnd|date('d/m/Y') }}</td></tr>{% endif %}</table>
+</td></tr></table>
+<div class="client-card"><div class="section-label">{{ invoice.type == 'quote' ? 'Devis pour' : 'Facturé à' }}</div><div class="client-name">{{ invoice.clientName }}</div>{% if 'clientAddress' not in hidden %}<div class="client-address">{% for line in addressLines %}{{ line|trim }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>{% endif %}</div>
+<div class="section-title">Prestations</div>
+<table class="items-table"><thead><tr><th style="width: 41%">Description</th><th class="number" style="width: 10%">Quantité</th><th class="number" style="width: 18%">Prix unitaire</th><th class="number" style="width: 13%">Remise</th><th class="number" style="width: 18%">Montant</th></tr></thead><tbody>
+{% for item in invoice.items %}{% set descriptionLines = item.description|replace({"\r\n": "\n", "\r": "\n"})|split("\n")|filter(line => line|trim != '') %}<tr><td class="description">{% for line in descriptionLines %}{% if loop.first %}<div class="service-title">{{ line|trim }}</div>{% elseif item.showDetails %}<div class="service-detail">{{ line|trim }}</div>{% endif %}{% endfor %}</td><td class="number">{{ item.quantity|number_format(2, ',', ' ')|trim('0', 'right')|trim(',', 'right') }}</td><td class="number">{{ item.price|number_format(2, ',', ' ') }} €</td><td class="number">{{ item.discount|number_format(2, ',', ' ')|trim('0', 'right')|trim(',', 'right') }} %</td><td class="number line-total">{{ totals.lines[loop.index0]|number_format(2, ',', ' ') }} €</td></tr>{% endfor %}
+</tbody></table>
+<table class="summary-layout"><tr><td class="bank-column">{% if 'bankDetails' not in hidden %}<div class="bank-card"><div class="section-label">Coordonnées bancaires · {{ bank.label }}</div><table class="bank-table">{% for key, value in bank.details %}<tr><th>{{ key }}</th><td>{{ value }}</td></tr>{% endfor %}</table></div>{% endif %}</td><td class="total-column"><table class="totals-table">{% if 'subtotals' not in hidden %}<tr><td>Sous-total brut</td><td>{{ totals.gross|number_format(2, ',', ' ') }} €</td></tr><tr><td>Remises</td><td>− {{ totals.discounts|number_format(2, ',', ' ') }} €</td></tr>{% endif %}<tr class="grand-total"><td>{{ invoice.type == 'quote' ? 'Total du devis' : 'Total à payer' }}</td><td>{{ totals.total|number_format(2, ',', ' ') }} €</td></tr></table>{% if 'paymentNote' not in hidden and texts.paymentNote %}<div class="payment-note">{{ texts.paymentNote|nl2br }}</div>{% endif %}</td></tr></table>
+{% if ('thankYou' not in hidden and texts.thankYou) or ('contact' not in hidden and texts.contact) %}<div class="thank-you">{% if 'thankYou' not in hidden and texts.thankYou %}<strong>{{ texts.thankYou|nl2br }}</strong>{% endif %}{% if 'contact' not in hidden and texts.contact %}<div>{{ texts.contact|nl2br }}</div>{% endif %}</div>{% endif %}
+{% if 'footer' not in hidden %}<div class="footer"><table class="footer-table"><tr><td class="identity"><span class="brand">{{ texts.footer|nl2br }}</span></td><td class="reference">{{ label }} {{ invoice.number }}</td><td class="page-space">&nbsp;</td></tr></table></div>{% endif %}
+</body></html>

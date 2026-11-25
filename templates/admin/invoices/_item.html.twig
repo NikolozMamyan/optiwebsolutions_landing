@@ -1,0 +1,10 @@
+<article class="invoice-item" data-invoice-target="item">
+    <div class="admin-section-title"><h3>Prestation <span data-line-number>{{ index == '__index__' ? '' : index + 1 }}</span></h3><button type="button" class="admin-copy" data-action="invoice#remove">Supprimer</button></div>
+    <div class="invoice-field"><label for="item-{{ index }}-description">Description du service</label><textarea id="item-{{ index }}-description" name="items[{{ index }}][description]" rows="3" maxlength="1000" placeholder="Titre de la prestation&#10;Détails techniques ou périmètre du service&#10;Informations complémentaires" required>{{ item.description }}</textarea><label class="invoice-checkbox"><input type="checkbox" name="items[{{ index }}][showDetails]" value="1"{{ item.showDetails ? ' checked' : '' }}>Afficher les détails après la première ligne</label></div>
+    <div class="invoice-grid invoice-values">
+        <div class="invoice-field"><label for="item-{{ index }}-quantity">Quantité</label><input id="item-{{ index }}-quantity" name="items[{{ index }}][quantity]" type="number" min="0.01" max="1000000" step="0.01" value="{{ item.quantity }}" data-line-value="quantity" required></div>
+        <div class="invoice-field"><label for="item-{{ index }}-price">Prix unitaire (€)</label><input id="item-{{ index }}-price" name="items[{{ index }}][price]" type="number" min="0" max="1000000" step="0.01" value="{{ item.price }}" data-line-value="price" required></div>
+        <div class="invoice-field"><label for="item-{{ index }}-discount">Remise (%)</label><input id="item-{{ index }}-discount" name="items[{{ index }}][discount]" type="number" min="0" max="100" step="0.01" value="{{ item.discount }}" data-line-value="discount" required></div>
+    </div>
+    <p class="invoice-line-total">Montant : <strong data-line-total>0,00 €</strong></p>
+</article>

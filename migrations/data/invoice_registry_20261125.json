@@ -1,0 +1,85 @@
+{
+    "sequences": {
+        "20260728": 2,
+        "20260810": 1,
+        "20260829": 1,
+        "20260831": 1,
+        "20260903": 1,
+        "20260925": 1,
+        "20261001": 1,
+        "20261002": 1,
+        "20261020": 1,
+        "20261102": 1,
+        "20261104": 1,
+        "20261125": 1
+    },
+    "invoices": {
+        "055b9e6039414fd374c607813d3d1d3a6722e73777047b78a1a2d9dd785fbb2d": {
+            "number": "INV-20260728-0001",
+            "issuedAt": "2026-07-28T15:29:27+02:00"
+        },
+        "cb4943b951be534c33b8d1ee2e496b86bc876388389ac380d1df487c2d0cd40d": {
+            "number": "INV-20260728-0002",
+            "issuedAt": "2026-07-28T15:36:55+02:00"
+        },
+        "908fdd34d8223c1e6960440adfebad39d6797fea67d01b95b7d73bfaf419447b": {
+            "number": "INV-20260810-0001",
+            "issuedAt": "2026-08-10T10:33:18+02:00"
+        },
+        "499292924cf1661d55ffe70ac1e29dfcb8497ebf9670665256ac170db0763812": {
+            "number": "INV-20260829-0001",
+            "issuedAt": "2026-08-29T11:35:09+02:00"
+        },
+        "92aad980c2d3b06dc7063c94835b33e22368dfc06dfc8ef2abe55839d01fc6b9": {
+            "number": "INV-20260831-0001",
+            "issuedAt": "2026-08-31T19:25:34+02:00"
+        },
+        "ac10cfd04ce848c71b8bac87ce91dc71146bfd3437ddcb9522f3757f8bf0a7c8": {
+            "number": "INV-20260903-0001",
+            "issuedAt": "2026-09-03T11:22:07+02:00"
+        },
+        "5bcc6560c3d63450f9a696c92d5c17967cc548185936555634eac93f2e0851cf": {
+            "number": "INV-20260925-0001",
+            "issuedAt": "2026-09-25T10:48:56+02:00"
+        },
+        "bcc0559e623c823e4758cbfb214dbce4ebf52b85936e40371f4d634752524a62": {
+            "number": "INV-20261001-0001",
+            "issuedAt": "2026-10-01T11:36:50+02:00"
+        },
+        "ddee5e9b19174843c62d983c1a619a43c55b67d1dbe48a82e8f8bb94dce74f69": {
+            "number": "INV-20261002-0001",
+            "issuedAt": "2026-10-02T14:50:11+02:00"
+        },
+        "7bfb126612f045395009e9361cfbc8a9b7005f2fca0c6c72e177c6f2b4e07654": {
+            "number": "INV-20261020-0001",
+            "issuedAt": "2026-10-20T14:53:17+02:00"
+        },
+        "2bf973a570aaef59066f7d1718c428fadfc003099f42ecae3c2c25e298cfa9b6": {
+            "number": "INV-20261102-0001",
+            "issuedAt": "2026-11-02T08:54:17+01:00"
+        },
+        "88febff4e462a84cdf008653f1acfa8d733238be933a35a60bf32f33c4baf45e": {
+            "number": "INV-20261104-0001",
+            "issuedAt": "2026-11-04T11:09:19+01:00"
+        },
+        "016b9f49d0857090f65e2bf20903242ca5246c772ca9dfc46f92939c26a45004": {
+            "number": "INV-20261125-0001",
+            "issuedAt": "2026-11-25T08:19:28+01:00"
+        }
+    },
+    "requests": {
+        "bf09fedcb75055ca5d7d1c4683e43c40": "055b9e6039414fd374c607813d3d1d3a6722e73777047b78a1a2d9dd785fbb2d",
+        "86034573c0b40dd57bf5c4ca2371d7d4": "cb4943b951be534c33b8d1ee2e496b86bc876388389ac380d1df487c2d0cd40d",
+        "7afe50de3bbfb6ff4e3ef4720be06fae": "908fdd34d8223c1e6960440adfebad39d6797fea67d01b95b7d73bfaf419447b",
+        "c221fed29ffc697b33c036249f8b0f13": "499292924cf1661d55ffe70ac1e29dfcb8497ebf9670665256ac170db0763812",
+        "364cb7118a0fc6c4847e67f04d280477": "92aad980c2d3b06dc7063c94835b33e22368dfc06dfc8ef2abe55839d01fc6b9",
+        "26bd06e2b648049f8b3ff5f84439420e": "ac10cfd04ce848c71b8bac87ce91dc71146bfd3437ddcb9522f3757f8bf0a7c8",
+        "c1ebe75f894b0b0c57cd9c8f03cc4b86": "5bcc6560c3d63450f9a696c92d5c17967cc548185936555634eac93f2e0851cf",
+        "1c476a3a9fb9d5beea4b13680159309c": "bcc0559e623c823e4758cbfb214dbce4ebf52b85936e40371f4d634752524a62",
+        "44bafc5b7e1c0cbae38ed7dcbbf6a1cc": "ddee5e9b19174843c62d983c1a619a43c55b67d1dbe48a82e8f8bb94dce74f69",
+        "c9b9e5a0e4b3baae18750683315dd976": "7bfb126612f045395009e9361cfbc8a9b7005f2fca0c6c72e177c6f2b4e07654",
+        "20e6266e5332cb35be1a57c732908ba7": "2bf973a570aaef59066f7d1718c428fadfc003099f42ecae3c2c25e298cfa9b6",
+        "8e20a2c848e6262fbeb9108aac13bda8": "88febff4e462a84cdf008653f1acfa8d733238be933a35a60bf32f33c4baf45e",
+        "f7deccfc7a0398a0cc7dfe61002d2cdb": "016b9f49d0857090f65e2bf20903242ca5246c772ca9dfc46f92939c26a45004"
+    }
+}
