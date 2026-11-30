@@ -68,6 +68,7 @@ export default class extends Controller {
             tab.tabIndex = selected ? 0 : -1;
         });
         next.hidden = false;
+        this.element.style.setProperty('--active-tint', next.querySelector('.project-visual').style.getPropertyValue('--project-tint'));
         this.countTarget.textContent = String(index + 1).padStart(2, '0');
         this.announcementTarget.textContent = this.announcementLabelValue
             .replace('%index%', index + 1)

@@ -21,6 +21,6 @@ export default class extends Controller {
         const isDark = document.documentElement.dataset.theme === 'dark';
         this.toggleTarget.setAttribute('aria-pressed', String(isDark));
         this.toggleTarget.setAttribute('aria-label', isDark ? this.lightLabelValue : this.darkLabelValue);
-        document.querySelector('meta[name="theme-color"]').content = isDark ? '#141617' : '#ffffff';
+        document.querySelector('meta[name="theme-color"]').content = isDark ? '#050808' : '#ffffff';
     }
 }

@@ -10,7 +10,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
+        <meta name="theme-color" content="#050808">
         <title>{% block title %}{{ site_name }} — {{ 'seo.home.title'|trans }}{% endblock %}</title>
         <meta name="description" content="{% block description %}{{ 'seo.home.description'|trans }}{% endblock %}">
         <meta name="robots" content="index, follow, max-image-preview:large">
@@ -84,7 +84,8 @@
         }|json_encode(15)|raw }}</script>
         {% block structured_data %}{% endblock %}
     </head>
-    <body data-controller="reveal{% if analytics_enabled %} analytics{% endif %}"{% if analytics_enabled %} data-analytics-id-value="{{ google_analytics_id }}"{% endif %}>
+    <body data-controller="reveal cursor{% if analytics_enabled %} analytics{% endif %}"{% if analytics_enabled %} data-analytics-id-value="{{ google_analytics_id }}"{% endif %}>
+        <span class="cursor-ring" data-cursor-target="ring" aria-hidden="true"></span>
         <a class="skip-link" href="#contenu">{{ 'Aller au contenu'|trans }}</a>
         {% block body %}{% endblock %}
         {% include 'partials/_contact_modal.html.twig' %}
