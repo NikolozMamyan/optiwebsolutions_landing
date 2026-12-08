@@ -148,6 +148,9 @@ final class InvoiceTest extends WebTestCase
         self::assertStringStartsWith('%PDF-', $this->client->getResponse()->getContent());
         self::assertStringContainsString('facture_'.$number.'.pdf', $this->client->getResponse()->headers->get('Content-Disposition'));
         self::assertStringContainsString('no-store', $this->client->getResponse()->headers->get('Cache-Control'));
+        $this->client->request('GET', '/admin/factures/'.$id.'/pdf?apercu=1');
+        self::assertStringStartsWith('%PDF-', $this->client->getResponse()->getContent());
+        self::assertStringStartsWith('inline;', $this->client->getResponse()->headers->get('Content-Disposition'));
     }
 
     public function testQuotesHaveTheirOwnNumbersAndCannotBePaidOrChangeType(): void

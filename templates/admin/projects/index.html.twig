@@ -1,0 +1,34 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% block title %}Projets clients{% endblock %}
+{% block content %}
+<div class="admin-heading"><div><p class="eyebrow">Maquettes à partager</p><h1>Projets clients</h1><p>{{ total }} projet{{ total > 1 ? 's' : '' }} · chaque lien est privé et non indexé</p></div><a class="button button-dark" href="{{ path('admin_project_new') }}">Nouveau projet</a></div>
+{% for message in app.flashes('success') %}<p class="invoice-notice" role="status">{{ message }}</p>{% endfor %}
+<form class="invoice-filters" method="get" action="{{ path('admin_project_index') }}">
+    <div class="invoice-field"><label for="project-search">Rechercher</label><input id="project-search" name="q" type="search" value="{{ q }}" maxlength="200" placeholder="Projet ou client"></div>
+    <button class="button button-outline" type="submit">Filtrer</button>{% if q %}<a class="text-link" href="{{ path('admin_project_index') }}">Réinitialiser</a>{% endif %}
+</form>
+{% if projects is empty %}
+<div class="admin-empty">{{ ui.icon('code') }}<h2>{{ q ? 'Aucun projet pour cette recherche.' : 'Aucun projet pour le moment.' }}</h2><p>Déposez le HTML, le CSS et le JS d’une maquette pour obtenir un lien à envoyer à votre client.</p></div>
+{% else %}
+<div class="project-grid">
+{% for project in projects %}
+    {% set link = url('project_view', {slug: project.slug, token: project.token}) ~ '/' %}
+    <article class="project-card" data-controller="copy">
+        <div class="project-card-head">
+            <span class="project-avatar" aria-hidden="true">{{ project.name|first|upper }}</span>
+            <div><h2>{{ project.name }}</h2><p>{{ project.clientName ?? 'Sans client associé' }}</p></div>
+        </div>
+        <a class="project-link" href="{{ link }}" target="_blank" rel="noopener"><span data-copy-target="text">{{ link }}</span>{{ ui.icon('arrow-up-right') }}</a>
+        <p class="project-meta">{{ project.fileCount }} fichier{{ project.fileCount > 1 ? 's' : '' }} · page d’accueil <code>{{ project.entryFile }}</code><br>Mis à jour le {{ project.updatedAt|date('d/m/Y à H:i', 'Europe/Paris') }}</p>
+        <div class="project-actions">
+            <a class="admin-copy" href="{{ link }}" target="_blank" rel="noopener">{{ ui.icon('globe') }}Consulter</a>
+            <button class="admin-copy" type="button" data-action="copy#copy">{{ ui.icon('code') }}<span data-copy-target="status" aria-live="polite">Copier le lien</span></button>
+            <a class="admin-copy" href="{{ path('admin_project_edit', {id: project.id}) }}">{{ ui.icon('arrow-up-right') }}Modifier</a>
+            <form class="admin-confirm" method="post" action="{{ path('admin_project_delete', {id: project.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('project_delete_' ~ project.id) }}"><details><summary class="admin-copy">{{ ui.icon('close') }}Supprimer</summary><div><p>Supprimer « {{ project.name }} » ? Le lien cessera de fonctionner et les fichiers seront effacés.</p><button class="admin-copy project-danger" type="submit">Confirmer</button></div></details></form>
+        </div>
+    </article>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

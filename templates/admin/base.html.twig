@@ -1,4 +1,13 @@
 {% import '_ui.html.twig' as ui %}
+{% set route = app.request.attributes.get('_route') %}
+{% set nav = [
+    {route: 'admin_dashboard', match: 'admin_dashboard', label: 'Tableau de bord', icon: 'sparkles'},
+    {route: 'admin_revenue', match: 'admin_revenue', label: 'Chiffre d’affaires', icon: 'chart'},
+    {route: 'admin_invoice_index', match: 'admin_invoice_', label: 'Factures et devis', icon: 'mail'},
+    {route: 'admin_client_index', match: 'admin_client_', label: 'Clients', icon: 'phone'},
+    {route: 'admin_project_index', match: 'admin_project_', label: 'Projets clients', icon: 'code'},
+    {route: 'admin_prospects', match: 'admin_prospects', label: 'Prospects', icon: 'messages'},
+] %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -9,9 +18,29 @@
     {{ importmap('admin', {'nonce': app.request.attributes.get('csp_nonce')}) }}
 </head>
 <body class="admin-page">
-    <header class="admin-header container"><a class="brand" href="{{ is_granted('ROLE_ADMIN') ? path('admin_dashboard') : path('app_home', {'_locale': 'fr'}) }}">{% include 'partials/_brand.html.twig' %}</a><span class="admin-badge">Backoffice</span>
-        {% if is_granted('ROLE_ADMIN') %}<nav aria-label="Administration"><a href="{{ path('admin_dashboard') }}"{% if app.request.attributes.get('_route') == 'admin_dashboard' %} aria-current="page"{% endif %}>Tableau de bord</a><a href="{{ path('admin_prospects') }}"{% if app.request.attributes.get('_route') == 'admin_prospects' %} aria-current="page"{% endif %}>Prospects</a><a href="{{ path('admin_invoice_index') }}"{% if app.request.attributes.get('_route') starts with 'admin_invoice_' %} aria-current="page"{% endif %}>Factures</a></nav><form method="post" action="{{ path('admin_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="text-link" type="submit">Déconnexion {{ ui.icon('arrow-up-right') }}</button></form>{% endif %}
-    </header>
-    <main class="container admin-main">{% block content %}{% endblock %}</main>
+{% if is_granted('ROLE_ADMIN') %}
+<div class="admin-shell" data-controller="sidebar" data-action="keydown.esc@window->sidebar#close">
+    <header class="admin-topbar"><a class="brand" href="{{ path('admin_dashboard') }}">{% include 'partials/_brand.html.twig' %}</a><button class="admin-menu-toggle" type="button" data-action="sidebar#toggle" aria-controls="admin-sidebar" aria-expanded="false" data-sidebar-target="toggle">{{ ui.icon('menu') }}<span class="sr-only">Ouvrir le menu</span></button></header>
+    <aside class="admin-sidebar" id="admin-sidebar" data-sidebar-target="panel">
+        <div class="admin-sidebar-head"><a class="brand" href="{{ path('admin_dashboard') }}">{% include 'partials/_brand.html.twig' %}</a><button class="admin-menu-close" type="button" data-action="sidebar#close">{{ ui.icon('close') }}<span class="sr-only">Fermer le menu</span></button></div>
+        <span class="admin-badge">Backoffice</span>
+        <nav class="admin-nav" aria-label="Administration">
+            {% for item in nav %}
+                <a href="{{ path(item.route) }}"{% if route starts with item.match %} aria-current="page"{% endif %}>{{ ui.icon(item.icon) }}<span>{{ item.label }}</span></a>
+            {% endfor %}
+        </nav>
+        <div class="admin-sidebar-foot">
+            <a class="admin-nav-link" href="{{ path('app_home', {'_locale': 'fr'}) }}" target="_blank" rel="noopener">{{ ui.icon('globe') }}<span>Voir le site</span></a>
+            <p class="admin-user" title="{{ app.user.email }}">{{ app.user.email }}</p>
+            <form method="post" action="{{ path('admin_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="admin-nav-link" type="submit">{{ ui.icon('arrow-up-right') }}<span>Déconnexion</span></button></form>
+        </div>
+    </aside>
+    <div class="admin-backdrop" data-action="click->sidebar#close"></div>
+    <main class="admin-main">{% block content %}{% endblock %}</main>
+</div>
+{% else %}
+    <header class="admin-header container"><a class="brand" href="{{ path('app_home', {'_locale': 'fr'}) }}">{% include 'partials/_brand.html.twig' %}</a><span class="admin-badge">Backoffice</span></header>
+    <main class="container admin-main">{{ block('content') }}</main>
+{% endif %}
 </body>
 </html>

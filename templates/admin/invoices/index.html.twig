@@ -5,7 +5,7 @@
 {% for message in app.flashes('success') %}<p class="invoice-notice" role="status">{{ message }}</p>{% endfor %}
 <form class="invoice-filters" method="get" action="{{ path('admin_invoice_index') }}">
     <div class="invoice-field"><label for="invoice-search">Rechercher</label><input id="invoice-search" name="q" type="search" value="{{ filters.q }}" maxlength="200" placeholder="Client ou numéro"></div>
-    <div class="invoice-field"><label for="invoice-type-filter">Document</label><select id="invoice-type-filter" name="type"><option value="">Tous les documents</option value="invoice"{{ filters.type == 'invoice' ? ' selected' : '' }}>Factures</option><option value="quote"{{ filters.type == 'quote' ? ' selected' : '' }}>Devis</option></select></div>
+    <div class="invoice-field"><label for="invoice-type-filter">Document</label><select id="invoice-type-filter" name="type"><option value="">Tous les documents</option><option value="invoice"{{ filters.type == 'invoice' ? ' selected' : '' }}>Factures</option><option value="quote"{{ filters.type == 'quote' ? ' selected' : '' }}>Devis</option></select></div>
     <div class="invoice-field"><label for="invoice-status-filter">Paiement</label><select id="invoice-status-filter" name="status"><option value="">Tous les statuts</option><option value="unpaid"{{ filters.status == 'unpaid' ? ' selected' : '' }}>Non payées</option><option value="paid"{{ filters.status == 'paid' ? ' selected' : '' }}>Payées</option><option value="unknown"{{ filters.status == 'unknown' ? ' selected' : '' }}>À renseigner</option></select></div>
     <button class="button button-outline" type="submit">Filtrer</button><a class="text-link" href="{{ path('admin_invoice_index') }}">Réinitialiser</a>
 </form>
@@ -22,7 +22,7 @@
             {% if invoice.type == 'invoice' %}<form method="post" action="{{ path('admin_invoice_payment', {id: invoice.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('invoice_payment_' ~ invoice.id) }}">{% if invoice.paid is null %}<button class="invoice-payment" type="submit" name="status" value="paid">Marquer payée</button> <button class="invoice-payment" type="submit" name="status" value="unpaid">Marquer non payée</button>{% else %}<input type="hidden" name="status" value="{{ invoice.paid ? 'unpaid' : 'paid' }}"><button class="invoice-payment" type="submit">{{ invoice.paid ? 'Marquer non payée' : 'Marquer payée' }}</button>{% endif %}</form>{% endif %}
         </td>
         <td class="admin-date">{{ invoice.createdAt|date('d/m/Y', 'Europe/Paris') }}<small>{{ invoice.createdAt|date('H:i', 'Europe/Paris') }}</small></td>
-        <td><div class="invoice-actions"><a class="admin-copy" href="{{ path('admin_invoice_edit', {id: invoice.id}) }}">{{ invoice.complete ? 'Modifier' : 'Compléter' }}</a>{% if invoice.complete %}<a class="admin-copy" href="{{ path('admin_invoice_pdf', {id: invoice.id}) }}">PDF</a>{% endif %}</div></td>
+        <td><div class="invoice-actions"><a class="admin-copy" href="{{ path('admin_invoice_edit', {id: invoice.id}) }}">{{ invoice.complete ? 'Modifier' : 'Compléter' }}</a>{% if invoice.complete %}<a class="admin-copy" href="{{ path('admin_invoice_pdf', {id: invoice.id, apercu: 1}) }}" target="_blank" rel="noopener" title="Ouvrir le PDF dans un nouvel onglet">Aperçu</a><a class="admin-copy" href="{{ path('admin_invoice_pdf', {id: invoice.id}) }}">PDF</a>{% endif %}</div></td>
     </tr>
 {% endfor %}
 </tbody></table></div>

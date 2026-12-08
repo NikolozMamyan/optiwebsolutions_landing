@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Invoice;
+use App\Repository\ClientRepository;
 use App\Repository\InvoiceRepository;
 use App\Service\InvoicePdf;
 use App\Service\InvoiceService;
@@ -32,10 +33,10 @@ final class AdminInvoiceController extends AbstractController
 
     #[Route('/nouvelle', name: 'new', methods: ['GET', 'POST'])]
     #[Route('/{id<\d+>}/modifier', name: 'edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, InvoiceService $service, #[MapEntity(id: 'id')] ?Invoice $invoice = null): Response
+    public function edit(Request $request, InvoiceService $service, ClientRepository $clients, #[MapEntity(id: 'id')] ?Invoice $invoice = null): Response
     {
         if ($request->attributes->has('id') && !$invoice) throw $this->createNotFoundException();
-        $data = $invoice ? $service->formData($invoice) : $service->defaults($request->query->getString('type'));
+        $data = $invoice ? $service->formData($invoice) : ['clientId' => (string) ($request->query->getInt('client') ?: '')] + $service->defaults($request->query->getString('type'));
         $errors = [];
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('invoice_'.($invoice?->getId() ?? 'new'), $request->request->getString('_token'))) throw $this->createAccessDeniedException('Jeton CSRF invalide.');
@@ -51,7 +52,7 @@ final class AdminInvoiceController extends AbstractController
         }
 
         return $this->render('admin/invoices/edit.html.twig', [
-            'invoice' => $invoice, 'data' => $data, 'errors' => $errors,
+            'invoice' => $invoice, 'data' => $data, 'errors' => $errors, 'clients' => $clients->search(),
             'bankAccounts' => InvoiceService::BANK_ACCOUNTS, 'sections' => InvoiceService::SECTIONS, 'textLabels' => InvoiceService::TEXT_LABELS,
         ], new Response(status: $errors ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
@@ -78,13 +79,13 @@ final class AdminInvoiceController extends AbstractController
     }
 
     #[Route('/{id<\d+>}/pdf', name: 'pdf', methods: ['GET'])]
-    public function pdf(#[MapEntity(id: 'id')] Invoice $invoice, InvoicePdf $pdf): Response
+    public function pdf(Request $request, #[MapEntity(id: 'id')] Invoice $invoice, InvoicePdf $pdf): Response
     {
         if (!$invoice->isComplete()) return $this->redirectToRoute('admin_invoice_edit', ['id' => $invoice->getId()]);
 
         return new Response($pdf->generate($invoice), headers: [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => HeaderUtils::makeDisposition('attachment', ($invoice->getType() === 'quote' ? 'devis_' : 'facture_').$invoice->getNumber().'.pdf'),
+            'Content-Disposition' => HeaderUtils::makeDisposition($request->query->getBoolean('apercu') ? 'inline' : 'attachment', ($invoice->getType() === 'quote' ? 'devis_' : 'facture_').$invoice->getNumber().'.pdf'),
         ]);
     }
 }

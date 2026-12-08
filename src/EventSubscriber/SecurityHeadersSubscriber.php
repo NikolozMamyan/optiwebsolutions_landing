@@ -48,7 +48,7 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }
 
-        if (!$this->debug && str_starts_with($response->headers->get('Content-Type', ''), 'text/html')) {
+        if (!$this->debug && str_starts_with($response->headers->get('Content-Type', ''), 'text/html') && !$response->headers->has('Content-Security-Policy')) {
             $nonce = $request->attributes->get('csp_nonce');
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",

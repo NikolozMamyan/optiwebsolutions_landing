@@ -24,6 +24,9 @@ class Invoice
     #[ORM\Column(length: 10)]
     private string $type;
 
+    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Client $client = null;
+
     #[ORM\Column(length: 200, nullable: true)]
     private ?string $clientName = null;
 
@@ -71,8 +74,9 @@ class Invoice
         $this->createdAt = $createdAt;
     }
 
-    public function update(array $data, string $total): void
+    public function update(array $data, string $total, ?Client $client = null): void
     {
+        $this->client = $client;
         $this->clientName = $data['clientName'];
         $this->clientAddress = $data['clientAddress'];
         $this->dateStart = new \DateTimeImmutable($data['dateStart']);
@@ -96,6 +100,7 @@ class Invoice
     public function getNumber(): string { return $this->number; }
     public function getSourceFingerprint(): ?string { return $this->sourceFingerprint; }
     public function getType(): string { return $this->type; }
+    public function getClient(): ?Client { return $this->client; }
     public function getClientName(): ?string { return $this->clientName; }
     public function getClientAddress(): ?string { return $this->clientAddress; }
     public function getDateStart(): ?\DateTimeImmutable { return $this->dateStart; }
@@ -115,7 +120,7 @@ class Invoice
     {
         return [
             'creationToken' => $this->creationToken, 'type' => $this->type,
-            'clientName' => $this->clientName ?? '', 'clientAddress' => $this->clientAddress ?? '',
+            'clientId' => (string) ($this->client?->getId() ?? ''), 'clientName' => $this->clientName ?? '', 'clientAddress' => $this->clientAddress ?? '',
             'dateStart' => $this->dateStart?->format('Y-m-d') ?? '', 'dateEnd' => $this->dateEnd?->format('Y-m-d') ?? '',
             'bankAccount' => $this->bankAccount ?? '', 'items' => $this->items, 'texts' => $this->texts,
             'hiddenSections' => $this->hiddenSections, 'hiddenTexts' => $this->hiddenTexts,

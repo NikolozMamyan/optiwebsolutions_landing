@@ -1,0 +1,56 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% block title %}Chiffre d’affaires{% endblock %}
+{% macro euro(value) %}{{ value|number_format(0, ',', ' ') }} €{% endmacro %}
+{% macro trend(value) %}{% if value is not null %}<span class="admin-trend {{ value >= 0 ? 'is-up' : 'is-down' }}">{{ value >= 0 ? '▲' : '▼' }} {{ value|abs|number_format(1, ',', ' ') }} %</span>{% endif %}{% endmacro %}
+{% block content %}
+{% import _self as m %}
+<div class="admin-heading"><div><p class="eyebrow">Factures et devis, montants HT</p><h1>Chiffre d’affaires</h1><p>Calculé à partir de la date d’émission de vos documents complets.</p></div></div>
+
+<form class="admin-toolbar" method="get" action="{{ path('admin_revenue') }}">
+    <div class="admin-segmented" role="group" aria-label="Période">
+        <a href="{{ path('admin_revenue', {annee: year}) }}"{% if view == 'mois' %} aria-current="true"{% endif %}>Par mois</a>
+        <a href="{{ path('admin_revenue', {vue: 'annees'}) }}"{% if view == 'annees' %} aria-current="true"{% endif %}>Par année</a>
+    </div>
+    {% if view == 'mois' %}
+    <div class="admin-segmented" role="group" aria-label="Année">
+        {% for item in years %}<a href="{{ path('admin_revenue', {annee: item}) }}"{% if item == year %} aria-current="true"{% endif %}>{{ item }}</a>{% endfor %}
+    </div>
+    {% endif %}
+</form>
+
+<div class="admin-stats admin-stats-4">
+    <article><span>Facturé {{ summary.year }}</span><strong>{{ m.euro(summary.invoiced) }}</strong><p>{{ m.trend(summary.growth) }} {% if summary.growth is not null %}vs {{ summary.year - 1 }}{{ summary.current ? ' à date' : '' }}{% else %}{{ summary.count }} facture{{ summary.count > 1 ? 's' : '' }}{% endif %}</p></article>
+    <article><span>Encaissé</span><strong>{{ m.euro(summary.paid) }}</strong><p>{{ summary.invoiced > 0 ? (summary.paid / summary.invoiced * 100)|number_format(0) ~ ' % du facturé' : 'Aucune facture' }}</p></article>
+    <article><span>En attente</span><strong>{{ m.euro(summary.pending) }}</strong><p>Non payé ou statut à renseigner</p></article>
+    <article><span>{{ summary.current ? 'Projection fin d’année' : 'Panier moyen' }}</span><strong>{{ m.euro(summary.current and summary.projection is not null ? summary.projection : summary.average) }}</strong><p>{{ summary.current ? 'Au rythme actuel · panier moyen ' ~ m.euro(summary.average) : summary.count ~ ' facture' ~ (summary.count > 1 ? 's' : '') }}</p></article>
+</div>
+
+<section class="admin-card admin-chart" data-controller="revenue-chart" data-revenue-chart-series-value="{{ series|json_encode }}">
+    <div class="admin-section-title"><h2>{{ view == 'annees' ? 'Évolution annuelle' : 'Mois par mois en ' ~ year }}</h2>
+        <ul class="chart-legend"><li><i class="chart-key chart-key-paid"></i>Encaissé</li><li><i class="chart-key chart-key-pending"></i>En attente</li><li><i class="chart-key chart-key-quotes"></i>Devis émis</li></ul>
+    </div>
+    <div class="chart-wrap"><div class="chart-canvas" data-revenue-chart-target="canvas"></div><div class="chart-tooltip" data-revenue-chart-target="tooltip" hidden></div></div>
+</section>
+
+<div class="admin-columns">
+    <section>
+        <div class="admin-section-title"><h2>{{ view == 'annees' ? 'Détail par année' : 'Détail ' ~ year }}</h2></div>
+        <div class="admin-table-wrap"><table class="admin-table admin-table-compact"><thead><tr><th>{{ view == 'annees' ? 'Année' : 'Mois' }}</th><th>Facturé</th><th>Encaissé</th><th>En attente</th><th>Devis</th>{% if view == 'mois' %}<th>{{ year - 1 }}</th>{% endif %}</tr></thead><tbody>
+        {% for row in series %}
+            <tr{% if row.invoiced == 0 and row.quotes == 0 %} class="admin-muted"{% endif %}><td><strong>{{ row.label }}</strong>{% if row.count %}<small>{{ row.count }} facture{{ row.count > 1 ? 's' : '' }}</small>{% endif %}</td><td>{{ m.euro(row.invoiced) }}</td><td>{{ m.euro(row.paid) }}</td><td>{{ m.euro(row.pending) }}</td><td>{{ m.euro(row.quotes) }}</td>{% if view == 'mois' %}<td>{{ m.euro(row.previous) }}{% if row.previous > 0 and row.invoiced > 0 %}<small>{{ m.trend((row.invoiced - row.previous) / row.previous * 100) }}</small>{% endif %}</td>{% endif %}</tr>
+        {% endfor %}
+        </tbody><tfoot><tr><td>Total</td><td>{{ m.euro(series|reduce((c, r) => c + r.invoiced, 0)) }}</td><td>{{ m.euro(series|reduce((c, r) => c + r.paid, 0)) }}</td><td>{{ m.euro(series|reduce((c, r) => c + r.pending, 0)) }}</td><td>{{ m.euro(series|reduce((c, r) => c + r.quotes, 0)) }}</td>{% if view == 'mois' %}<td>{{ m.euro(series|reduce((c, r) => c + r.previous, 0)) }}</td>{% endif %}</tr></tfoot></table></div>
+    </section>
+    <aside>
+        <div class="admin-section-title"><h2>Meilleurs clients {{ year }}</h2></div>
+        <div class="admin-card">
+            {% if summary.clients is empty %}<p class="admin-muted">Aucune facture sur cette année.</p>{% else %}
+            <ol class="admin-ranking">{% for client in summary.clients %}<li><div><span>{{ client.name }}</span><b>{{ m.euro(client.total) }}</b></div><div class="admin-meter"><span style="width: {{ client.share|round(1) }}%"></span></div><small>{{ client.share|number_format(0) }} % du facturé</small></li>{% endfor %}</ol>
+            {% endif %}
+            {% if summary.best %}<p class="admin-insight">{{ ui.icon('sparkles') }} Meilleur mois : <strong>{{ summary.best.label }}</strong> avec {{ m.euro(summary.best.invoiced) }}.</p>{% endif %}
+            <p class="admin-insight">{{ ui.icon('mail') }} Devis émis en {{ year }} : <strong>{{ m.euro(summary.quotes) }}</strong>.</p>
+        </div>
+    </aside>
+</div>
+{% endblock %}

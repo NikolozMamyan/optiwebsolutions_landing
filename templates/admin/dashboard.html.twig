@@ -1,9 +1,55 @@
 {% extends 'admin/base.html.twig' %}
 {% import '_ui.html.twig' as ui %}
 {% block title %}Tableau de bord{% endblock %}
+{% macro euro(value) %}{{ value|number_format(0, ',', ' ') }} €{% endmacro %}
+{% macro trend(value) %}{% if value is not null %}<span class="admin-trend {{ value >= 0 ? 'is-up' : 'is-down' }}">{{ value >= 0 ? '▲' : '▼' }} {{ value|abs|number_format(1, ',', ' ') }} %</span>{% endif %}{% endmacro %}
 {% block content %}
-<div class="admin-heading"><div><p class="eyebrow">Votre activité, en un coup d’œil</p><h1>Tableau de bord</h1><p>{{ app.user.email }}</p></div><a class="button button-outline" href="{{ path('app_home', {'_locale': 'fr'}) }}">Voir le site<span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a></div>
-<div class="admin-stats"><article><span>Demandes reçues</span><strong>{{ total }}</strong><p>Depuis le formulaire du site</p></article><article><span>Aujourd’hui</span><strong>{{ today }}</strong><p>Nouvelles prises de contact</p></article><article><span>Articles en base</span><strong>{{ blogs }}</strong><p>Contenus français et anglais</p></article></div>
+{% import _self as m %}
+<div class="admin-heading"><div><p class="eyebrow">{{ 'now'|date('d/m/Y', 'Europe/Paris') }} · votre activité en un coup d’œil</p><h1>Tableau de bord</h1></div><div class="invoice-actions"><a class="button button-outline" href="{{ path('admin_project_new') }}">Nouveau projet</a><a class="button button-dark" href="{{ path('admin_invoice_new') }}">Nouvelle facture</a></div></div>
+
+<div class="admin-stats admin-stats-4">
+    <article><span>Facturé ce mois-ci</span><strong>{{ m.euro(currentMonth.invoiced) }}</strong><p>{{ m.trend(monthGrowth) }} {{ monthGrowth is not null ? 'vs ' ~ previousMonth.label : (dayProgress * 100)|number_format(0) ~ ' % du mois écoulé' }}</p></article>
+    <article><span>Facturé en {{ summary.year }}</span><strong>{{ m.euro(summary.invoiced) }}</strong><p>{{ m.trend(summary.growth) }} {{ summary.growth is not null ? 'vs ' ~ (summary.year - 1) ~ ' à date' : summary.count ~ ' facture' ~ (summary.count > 1 ? 's' : '') }}</p></article>
+    <article><span>À encaisser</span><strong>{{ m.euro(unpaidTotal) }}</strong><p>{{ unpaid|length }} facture{{ unpaid|length > 1 ? 's' : '' }}{% if overdue|length %} · <span class="admin-trend is-down">{{ overdue|length }} à relancer</span>{% endif %}</p></article>
+    <article><span>Prospects</span><strong>{{ today }}</strong><p>aujourd’hui · {{ weekProspects }} sur 7 jours · {{ total }} au total</p></article>
+</div>
+
+<div class="admin-columns admin-columns-wide">
+    <section class="admin-card admin-chart" data-controller="revenue-chart" data-revenue-chart-series-value="{{ months|json_encode }}" data-revenue-chart-height-value="260">
+        <div class="admin-section-title"><h2>12 derniers mois</h2><a class="text-link" href="{{ path('admin_revenue') }}">Analyse complète {{ ui.icon('arrow-right') }}</a></div>
+        <ul class="chart-legend"><li><i class="chart-key chart-key-paid"></i>Encaissé</li><li><i class="chart-key chart-key-pending"></i>En attente</li><li><i class="chart-key chart-key-quotes"></i>Devis émis</li></ul>
+        <div class="chart-wrap"><div class="chart-canvas" data-revenue-chart-target="canvas"></div><div class="chart-tooltip" data-revenue-chart-target="tooltip" hidden></div></div>
+    </section>
+    <aside class="admin-card">
+        <h2 class="admin-card-title">À surveiller</h2>
+        <ul class="admin-insights">
+            {% if overdue|length %}<li class="is-alert">{{ ui.icon('clock') }}<p><a href="{{ path('admin_invoice_index', {type: 'invoice', status: 'unpaid'}) }}"><strong>{{ overdue|length }} facture{{ overdue|length > 1 ? 's' : '' }} impayée{{ overdue|length > 1 ? 's' : '' }}</strong> depuis plus de 30 jours</a> pour {{ m.euro(overdue|reduce((c, r) => c + r.total, 0)) }}.</p></li>{% endif %}
+            {% if incomplete %}<li class="is-warning">{{ ui.icon('mail') }}<p><a href="{{ path('admin_invoice_index') }}"><strong>{{ incomplete }} document{{ incomplete > 1 ? 's' : '' }}</strong> importé{{ incomplete > 1 ? 's' : '' }}</a> sans montant : il{{ incomplete > 1 ? 's' : '' }} ne compte{{ incomplete > 1 ? 'nt' : '' }} pas encore dans le CA.</p></li>{% endif %}
+            {% if summary.projection %}<li>{{ ui.icon('chart') }}<p>Au rythme actuel, vous terminerez {{ summary.year }} autour de <strong>{{ m.euro(summary.projection) }}</strong>{% if summary.growth is not null %} ({{ summary.growth >= 0 ? 'en avance' : 'en retard' }} sur {{ summary.year - 1 }} à date){% endif %}.</p></li>{% endif %}
+            {% if summary.best %}<li>{{ ui.icon('sparkles') }}<p>Meilleur mois de l’année : <strong>{{ summary.best.label }}</strong> avec {{ m.euro(summary.best.invoiced) }}.</p></li>{% endif %}
+            {% if summary.clients|length %}<li>{{ ui.icon('globe') }}<p>Premier client {{ summary.year }} : <strong>{{ summary.clients[0].name }}</strong> ({{ summary.clients[0].share|number_format(0) }} % du facturé).</p></li>{% endif %}
+            {% if currentMonth.quotes > 0 %}<li>{{ ui.icon('calendar') }}<p><strong>{{ m.euro(currentMonth.quotes) }}</strong> de devis émis ce mois-ci, à transformer en factures.</p></li>{% endif %}
+            {% if today %}<li>{{ ui.icon('messages') }}<p><a href="{{ path('admin_prospects') }}"><strong>{{ today }} nouvelle{{ today > 1 ? 's' : '' }} demande{{ today > 1 ? 's' : '' }}</strong></a> aujourd’hui : répondez vite pour convertir.</p></li>{% endif %}
+            {% if not overdue|length and not incomplete and not today %}<li class="is-good">{{ ui.icon('check') }}<p>Tout est à jour : aucune relance ni document en attente.</p></li>{% endif %}
+        </ul>
+    </aside>
+</div>
+
+<div class="admin-columns admin-columns-half">
+    <section>
+        <div class="admin-section-title"><h2>Factures à encaisser</h2><a class="text-link" href="{{ path('admin_invoice_index', {type: 'invoice', status: 'unpaid'}) }}">Toutes {{ ui.icon('arrow-right') }}</a></div>
+        {% if unpaid is empty %}<div class="admin-empty admin-empty-small"><p>Toutes vos factures sont encaissées.</p></div>{% else %}
+        <div class="admin-card admin-list">{% for row in unpaid|slice(0, 5) %}<a href="{{ path('admin_invoice_edit', {id: row.id}) }}"><div><strong>{{ row.client ?? 'Client à renseigner' }}</strong><small>{{ row.number }} · émise le {{ row.date|date('d/m/Y', false) }}{{ row.unknown ? ' · statut à renseigner' : '' }}</small></div><div class="admin-list-end"><b>{{ m.euro(row.total) }}</b><span class="invoice-status {{ row.age > 30 ? 'is-unpaid' : 'is-unknown' }}">{{ row.age }} j</span></div></a>{% endfor %}</div>
+        {% endif %}
+    </section>
+    <section>
+        <div class="admin-section-title"><h2>Projets récents</h2><a class="text-link" href="{{ path('admin_project_index') }}">{{ projectCount }} projet{{ projectCount > 1 ? 's' : '' }} {{ ui.icon('arrow-right') }}</a></div>
+        {% if recentProjects is empty %}<div class="admin-empty admin-empty-small"><p>Déposez une première maquette pour la partager à un client.</p><a class="text-link" href="{{ path('admin_project_new') }}">Créer un projet {{ ui.icon('arrow-right') }}</a></div>{% else %}
+        <div class="admin-card admin-list">{% for project in recentProjects %}<a href="{{ url('project_view', {slug: project.slug, token: project.token}) }}/" target="_blank" rel="noopener"><div><strong>{{ project.name }}</strong><small>{{ project.clientName ?? 'Sans client' }} · mis à jour le {{ project.updatedAt|date('d/m/Y', 'Europe/Paris') }}</small></div><div class="admin-list-end">{{ ui.icon('arrow-up-right') }}</div></a>{% endfor %}</div>
+        {% endif %}
+    </section>
+</div>
+
 <div class="admin-section-title"><h2>Les dernières demandes</h2><a class="text-link" href="{{ path('admin_prospects') }}">Tous les prospects {{ ui.icon('arrow-right') }}</a></div>
 {% include 'admin/_prospects.html.twig' %}
 {% endblock %}

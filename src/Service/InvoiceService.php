@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Invoice;
+use App\Repository\ClientRepository;
 use App\Repository\InvoiceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -38,6 +39,7 @@ final class InvoiceService
     public function __construct(
         private EntityManagerInterface $manager,
         private InvoiceRepository $invoices,
+        private ClientRepository $clients,
         private ValidatorInterface $validator,
     ) {}
 
@@ -48,7 +50,7 @@ final class InvoiceService
 
         return [
             'creationToken' => bin2hex(random_bytes(16)), 'type' => $type, 'status' => 'unpaid',
-            'clientName' => '', 'clientAddress' => '', 'dateStart' => $today->format('Y-m-01'),
+            'clientId' => '', 'clientName' => '', 'clientAddress' => '', 'dateStart' => $today->format('Y-m-01'),
             'dateEnd' => $today->format('Y-m-d'), 'bankAccount' => '',
             'items' => [['description' => '', 'quantity' => '1', 'price' => '', 'discount' => '0', 'showDetails' => true]],
             'texts' => [
@@ -74,7 +76,17 @@ final class InvoiceService
                 $errors[] = 'Le champ « '.$field.' » est invalide ou trop long.';
             }
         }
-        if ($data['clientName'] === '' || $data['clientAddress'] === '') $errors[] = 'Le nom et l’adresse du client sont obligatoires.';
+        // Un client choisi dans la liste fournit le nom et l'adresse ; sinon on garde ceux du document (anciens documents non liés).
+        $clientId = $input['clientId'] ?? '';
+        $client = is_string($clientId) && ctype_digit($clientId) ? $this->clients->find((int) $clientId) : null;
+        $data['clientId'] = $client ? (string) $client->getId() : '';
+        if ($client) {
+            $data['clientName'] = mb_substr($client->getCompany(), 0, 200);
+            $data['clientAddress'] = mb_substr($client->getBillingAddress(), 0, 1000);
+        } elseif (is_string($clientId) && $clientId !== '') {
+            $errors[] = 'Le client sélectionné n’existe plus.';
+        }
+        if ($data['clientName'] === '' || $data['clientAddress'] === '') $errors[] = 'Choisissez un client.';
         if (!in_array($data['type'], ['invoice', 'quote'], true) || ($invoice && $data['type'] !== $invoice->getType())) $errors[] = 'Le type de document est invalide.';
         $statuses = $invoice && $invoice->isPaid() === null ? ['paid', 'unpaid', 'unknown'] : ['paid', 'unpaid'];
         if (!in_array($data['status'], $statuses, true) || ($data['type'] === 'quote' && $data['status'] !== 'unpaid')) $errors[] = 'Le statut de paiement est invalide.';
@@ -138,10 +150,10 @@ final class InvoiceService
 
         $total = $this->totals($data['items'])['total'];
         if ($invoice) {
-            $invoice->update($data, $total);
+            $invoice->update($data, $total, $client);
             $this->manager->flush();
         } else {
-            $invoice = $this->manager->wrapInTransaction(function () use ($data, $total): Invoice {
+            $invoice = $this->manager->wrapInTransaction(function () use ($data, $total, $client): Invoice {
                 $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
                 $prefix = $data['type'] === 'quote' ? 'DEV' : 'FAC';
                 $key = $prefix.'-'.$now->format('Ymd');
@@ -152,7 +164,7 @@ final class InvoiceService
                 if ($existing) return $existing;
                 $connection->executeStatement('UPDATE invoice_sequence SET sequence_value = ? WHERE sequence_key = ?', [$last + 1, $key]);
                 $created = new Invoice(sprintf('%s-%04d', $key, $last + 1), $data['creationToken'], $data['type'], $now->setTimezone(new \DateTimeZone('UTC')));
-                $created->update($data, $total);
+                $created->update($data, $total, $client);
                 $this->manager->persist($created);
 
                 return $created;

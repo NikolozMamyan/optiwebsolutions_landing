@@ -11,8 +11,20 @@
     <section class="invoice-panel"><h2>Document et client</h2><div class="invoice-grid">
         <div class="invoice-field"><label for="document-type">Type de document</label>{% if invoice %}<input type="hidden" name="type" value="{{ data.type }}"><input id="document-type" value="{{ data.type == 'quote' ? 'Devis' : 'Facture' }}" readonly>{% else %}<select id="document-type" name="type" data-invoice-target="type" data-action="invoice#changeType"><option value="invoice"{{ data.type == 'invoice' ? ' selected' : '' }}>Facture</option><option value="quote"{{ data.type == 'quote' ? ' selected' : '' }}>Devis</option></select>{% endif %}</div>
         <div class="invoice-field" data-invoice-target="paymentField"{{ data.type == 'quote' ? ' hidden' : '' }}><label for="payment-status">Statut de paiement</label><select id="payment-status" name="status" data-invoice-target="status">{% if data.status == 'unknown' %}<option value="unknown" selected>À renseigner</option>{% endif %}<option value="unpaid"{{ data.status == 'unpaid' ? ' selected' : '' }}>Non payée</option><option value="paid"{{ data.status == 'paid' ? ' selected' : '' }}>Payée</option></select></div>
-        <div class="invoice-field"><label for="client-name">Nom du client</label><input id="client-name" name="clientName" value="{{ data.clientName }}" maxlength="200" placeholder="Ex. SARL Dupont & Cie" required></div>
-        <div class="invoice-field"><label for="client-address">Adresse complète</label><textarea id="client-address" name="clientAddress" rows="3" maxlength="1000" placeholder="15 rue de la Paix&#10;75002 Paris&#10;France" required>{{ data.clientAddress }}</textarea></div>
+        {% set linked = clients|filter(c => c.id ~ '' == data.clientId)|first %}
+        <div class="invoice-field invoice-full" data-controller="client-select">
+            <label for="client-id">Client</label>
+            <div class="client-picker">
+                <select id="client-id" name="clientId" data-client-select-target="select" data-action="client-select#show"{{ data.clientName and not linked ? '' : ' required' }}>
+                    {% if data.clientName and not linked %}<option value="" data-address="{{ data.clientAddress }}" selected>{{ data.clientName }} (client actuel du document)</option>{% else %}<option value="">Choisir un client</option>{% endif %}
+                    {% for client in clients %}<option value="{{ client.id }}" data-address="{{ client.billingAddress }}"{{ linked and linked.id == client.id ? ' selected' : '' }}>{{ client.company }}{{ client.contactName ? ' — ' ~ client.contactName : '' }}</option>{% endfor %}
+                </select>
+                <a class="button button-outline" href="{{ path('admin_client_new') }}" target="_blank" rel="noopener">+ Nouveau client</a>
+            </div>
+            {% if data.clientName and not linked %}<input type="hidden" name="clientName" value="{{ data.clientName }}"><input type="hidden" name="clientAddress" value="{{ data.clientAddress }}">{% endif %}
+            <p class="client-preview" data-client-select-target="preview">{{ linked ? linked.billingAddress : (data.clientName ? data.clientAddress : '') }}</p>
+            {% if clients is empty %}<p class="invoice-hint">Aucun client enregistré : créez-en un, puis rechargez cette page.</p>{% endif %}
+        </div>
     </div>{% if invoice %}<p class="invoice-hint">Émis le {{ invoice.createdAt|date('d/m/Y', 'Europe/Paris') }} · Dernière modification le {{ invoice.updatedAt|date('d/m/Y à H:i', 'Europe/Paris') }}</p>{% endif %}</section>
     <section class="invoice-panel"><h2>Période et règlement</h2><div class="invoice-grid">
         <div class="invoice-field"><label for="date-start">Date de début</label><input id="date-start" name="dateStart" type="date" value="{{ data.dateStart }}" required></div>

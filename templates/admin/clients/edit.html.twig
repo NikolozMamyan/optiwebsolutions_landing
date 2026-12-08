@@ -1,0 +1,29 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}{{ client ? client.company : 'Nouveau client' }}{% endblock %}
+{% block content %}
+<div class="admin-heading"><div><p class="eyebrow">Clients</p><h1>{{ client ? client.company : 'Nouveau client' }}</h1><p>{{ client ? 'Les prochaines factures et devis utiliseront ces informations.' : 'Société et adresse obligatoires, le reste est facultatif.' }}</p></div><a class="button button-outline" href="{{ path('admin_client_index') }}">Retour aux clients</a></div>
+{% if errors %}<div class="invoice-errors" role="alert"><strong>Le client n’a pas été enregistré :</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<form class="invoice-form" method="post" action="{{ client ? path('admin_client_edit', {id: client.id}) : path('admin_client_new') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('client_' ~ (client ? client.id : 'new')) }}">
+    <section class="invoice-panel">
+        <h2>Société</h2>
+        <div class="invoice-grid">
+            <div class="invoice-field"><label for="client-company">Nom de la société</label><input id="client-company" name="company" value="{{ data.company }}" maxlength="200" required placeholder="SARL Dupont & Cie"></div>
+            <div class="invoice-field"><label for="client-vat">N° de TVA intracommunautaire <span class="admin-muted">(facultatif)</span></label><input id="client-vat" name="vatNumber" value="{{ data.vatNumber }}" maxlength="40" placeholder="FR12345678901"></div>
+            <div class="invoice-field invoice-full"><label for="client-address">Adresse complète</label><textarea id="client-address" name="address" rows="3" maxlength="1000" required placeholder="15 rue de la Paix&#10;75002 Paris&#10;France">{{ data.address }}</textarea></div>
+        </div>
+    </section>
+    <section class="invoice-panel">
+        <h2>Contact <span class="admin-muted">(facultatif)</span></h2>
+        <div class="invoice-grid">
+            <div class="invoice-field"><label for="client-first-name">Prénom</label><input id="client-first-name" name="firstName" value="{{ data.firstName }}" maxlength="100"></div>
+            <div class="invoice-field"><label for="client-last-name">Nom</label><input id="client-last-name" name="lastName" value="{{ data.lastName }}" maxlength="100"></div>
+        </div>
+        <p class="invoice-hint">Sur les documents, le contact et le n° de TVA s’affichent sous le nom de la société, avec l’adresse.</p>
+    </section>
+    <div class="invoice-actions invoice-save"><button class="button button-dark" type="submit">Enregistrer</button></div>
+</form>
+{% if client %}
+<form class="project-delete" method="post" action="{{ path('admin_client_delete', {id: client.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('client_delete_' ~ client.id) }}"><details><summary>Supprimer ce client</summary><p>Ses factures et devis existants sont conservés tels quels.</p><button class="admin-copy project-danger" type="submit">Confirmer la suppression</button></details></form>
+{% endif %}
+{% endblock %}
