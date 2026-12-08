@@ -106,7 +106,23 @@ final class ProjectTest extends WebTestCase
         $this->submit('/admin/projets/nouveau', 'project-test-vide', [$this->zip(['notes.php' => 'x'])]);
         self::assertResponseStatusCodeSame(422);
 
+        $this->client->request('GET', '/admin/projets');
+        self::assertSelectorTextContains('.project-visits', 'Consulté seulement par vous');
+        $admin = $this->client->getCookieJar()->all();
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $base.'/', server: ['REMOTE_ADDR' => '203.0.113.7', 'HTTP_USER_AGENT' => 'WhatsApp/2.23']);
+        $this->client->request('GET', $base.'/css/style.css', server: ['REMOTE_ADDR' => '203.0.113.7', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) Safari/604.1']);
+        foreach ($admin as $cookie) $this->client->getCookieJar()->set($cookie);
+        $this->client->request('GET', '/admin/projets');
+        self::assertSelectorTextContains('.project-visits', 'Consulté seulement par vous');
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $base.'/', server: ['REMOTE_ADDR' => '203.0.113.7', 'HTTP_USER_AGENT' => 'Mozilla/5.0 (iPhone) Safari/604.1']);
+        foreach ($admin as $cookie) $this->client->getCookieJar()->set($cookie);
         $crawler = $this->client->request('GET', '/admin/projets');
+        self::assertSelectorTextContains('.project-visits.is-seen', 'Consulté ·');
+        self::assertStringContainsString('203.0.113.7', $crawler->filter('.visits-table')->text());
+        self::assertStringContainsString('Safari · iPhone', $crawler->filter('.visits-table')->text());
+
         $this->client->submit($crawler->filter('.project-card .admin-confirm button')->form());
         self::assertResponseRedirects('/admin/projets');
         $this->client->request('GET', $base.'/');

@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Project;
 use App\Repository\ProjectRepository;
+use App\Repository\ProjectVisitRepository;
 use App\Service\ProjectStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -17,11 +18,12 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
 final class AdminProjectController extends AbstractController
 {
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(Request $request, ProjectRepository $projects): Response
+    public function index(Request $request, ProjectRepository $projects, ProjectVisitRepository $visits): Response
     {
         $search = mb_substr(trim($request->query->getString('q')), 0, 200);
+        $list = $projects->search($search);
 
-        return $this->render('admin/projects/index.html.twig', ['projects' => $projects->search($search), 'total' => $projects->count([]), 'q' => $search]);
+        return $this->render('admin/projects/index.html.twig', ['projects' => $list, 'visits' => $visits->byProject($list), 'myIp' => $request->getClientIp(), 'total' => $projects->count([]), 'q' => $search]);
     }
 
     #[Route('/nouveau', name: 'new', methods: ['GET', 'POST'])]

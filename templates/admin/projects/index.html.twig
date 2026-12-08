@@ -19,6 +19,26 @@
             <span class="project-avatar" aria-hidden="true">{{ project.name|first|upper }}</span>
             <div><h2>{{ project.name }}</h2><p>{{ project.clientName ?? 'Sans client associé' }}</p></div>
         </div>
+        {% set projectVisits = visits[project.id] ?? [] %}
+        {% set clientVisits = projectVisits|filter(v => not v.admin and v.ip != myIp) %}
+        <div data-controller="dialog">
+            <button class="project-visits {{ clientVisits is empty ? (projectVisits is empty ? 'is-none' : 'is-self') : 'is-seen' }}" type="button" data-action="dialog#open">
+                <i aria-hidden="true"></i>
+                {% if clientVisits is not empty %}Consulté · {{ (clientVisits|first).lastVisitAt|date('d/m/Y à H:i', 'Europe/Paris') }}{% elseif projectVisits is not empty %}Consulté seulement par vous{% else %}Pas encore consulté{% endif %}
+            </button>
+            <dialog class="admin-dialog" data-dialog-target="dialog" data-action="click->dialog#backdrop" aria-labelledby="visits-title-{{ project.id }}"><div class="admin-dialog-body">
+                <div class="admin-dialog-head"><div><h2 id="visits-title-{{ project.id }}">Consultations</h2><p>{{ project.name }}</p></div><button class="admin-menu-toggle" type="button" data-action="dialog#close">{{ ui.icon('close') }}<span class="sr-only">Fermer</span></button></div>
+                <p class="invoice-hint">Votre adresse IP actuelle : <strong>{{ myIp }}</strong>. Les visites faites depuis le backoffice connecté ou depuis cette IP sont marquées « Vous ». Les aperçus de lien des messageries et les robots ne sont pas comptés.</p>
+                {% if projectVisits is empty %}<p class="admin-empty admin-empty-small">Personne n’a encore ouvert ce lien.</p>{% else %}
+                <div class="admin-table-wrap"><table class="admin-table admin-table-compact visits-table"><thead><tr><th>Adresse IP</th><th>Appareil</th><th>Pages vues</th><th>Première visite</th><th>Dernière visite</th></tr></thead><tbody>
+                {% for visit in projectVisits %}
+                    {% set mine = visit.admin or visit.ip == myIp %}
+                    <tr><td><strong>{{ visit.ip }}</strong>{% if mine %} <span class="invoice-status is-unknown">Vous</span>{% else %} <span class="invoice-status is-paid">Client ?</span>{% endif %}</td><td>{{ visit.device }}</td><td>{{ visit.visitCount }}</td><td>{{ visit.firstVisitAt|date('d/m/Y H:i', 'Europe/Paris') }}</td><td>{{ visit.lastVisitAt|date('d/m/Y H:i', 'Europe/Paris') }}</td></tr>
+                {% endfor %}
+                </tbody></table></div>
+                {% endif %}
+            </div></dialog>
+        </div>
         <a class="project-link" href="{{ link }}" target="_blank" rel="noopener"><span data-copy-target="text">{{ link }}</span>{{ ui.icon('arrow-up-right') }}</a>
         <p class="project-meta">{{ project.fileCount }} fichier{{ project.fileCount > 1 ? 's' : '' }} · page d’accueil <code>{{ project.entryFile }}</code><br>Mis à jour le {{ project.updatedAt|date('d/m/Y à H:i', 'Europe/Paris') }}</p>
         <div class="project-actions">
