@@ -28,6 +28,7 @@ final class ProspectAlert
             'Nom : '.$name,
             'E-mail : '.$prospect->getEmail(),
             'Téléphone : '.($prospect->getPhone() ?? 'non renseigné'),
+            'Origine : '.$prospect->getOriginLabel(),
             '',
             $prospect->getMessage() ?? 'Aucun message.',
         ]);

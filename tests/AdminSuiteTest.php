@@ -283,6 +283,19 @@ final class AdminSuiteTest extends WebTestCase
         self::assertSame(201, $send(['email' => 'suite-test-spam@example.invalid']));
     }
 
+    public function testOfferPageStaysOutOfSearchAndSignsItsRequests(): void
+    {
+        $crawler = $this->client->request('GET', '/offre/remplacer-excel');
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
+        self::assertSame(0, $crawler->filter('link[hreflang]')->count());
+        self::assertStringNotContainsString('/offre/', (string) $this->client->request('GET', '/sitemap.xml')->html());
+
+        $this->client->request('POST', '/contact/demande', ['_token' => $crawler->filter('.offer input[name="_token"]')->attr('value'), 'offer' => 'excel', 'firstName' => 'Robot', 'lastName' => 'Test', 'email' => 'suite-test-offre@example.invalid', 'message' => 'Un planning.']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('Offre Excel', $this->manager()->getRepository(Prospect::class)->findOneBy(['email' => 'suite-test-offre@example.invalid'])->getOriginLabel());
+    }
+
     public function testVisitsAreMeasuredWithoutTheAdministratorNorRobots(): void
     {
         $count = fn (): int => (int) $this->manager()->getConnection()->fetchOne('SELECT COUNT(*) FROM site_visit');

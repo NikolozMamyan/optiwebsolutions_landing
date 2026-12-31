@@ -23,6 +23,8 @@ final class ProspectSubmission
         if ($errors) return $errors;
 
         $prospect = new Prospect(...$values);
+        // Les pages d'offre signent leurs demandes, pour savoir laquelle en apporte.
+        if (($data['offer'] ?? null) === 'excel') $prospect->setOrigin('offer_excel');
         foreach ($this->validator->validate($prospect) as $violation) {
             $errors[$violation->getPropertyPath()] = $violation->getMessage();
         }

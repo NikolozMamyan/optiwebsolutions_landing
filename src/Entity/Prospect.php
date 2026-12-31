@@ -13,7 +13,7 @@ class Prospect
     public const STATUSES = ['new' => 'À traiter', 'contacted' => 'Contacté', 'quoted' => 'Devis envoyé', 'won' => 'Gagné', 'lost' => 'Perdu'];
     /** Hors du tableau de suivi : les prochains envois de cet expéditeur sont refusés. */
     public const SPAM = 'spam';
-    public const ORIGINS = ['site' => 'Site web', 'phone' => 'Téléphone', 'referral' => 'Recommandation', 'network' => 'Réseau', 'other' => 'Autre'];
+    public const ORIGINS = ['site' => 'Site web', 'phone' => 'Téléphone', 'referral' => 'Recommandation', 'network' => 'Réseau', 'offer_excel' => 'Offre Excel', 'other' => 'Autre'];
 
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;

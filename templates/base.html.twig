@@ -13,7 +13,7 @@
         <meta name="theme-color" content="#050808">
         <title>{% block title %}{{ site_name }} — {{ 'seo.home.title'|trans }}{% endblock %}</title>
         <meta name="description" content="{% block description %}{{ 'seo.home.description'|trans }}{% endblock %}">
-        <meta name="robots" content="index, follow, max-image-preview:large">
+        <meta name="robots" content="{% block robots %}index, follow, max-image-preview:large{% endblock %}">
         <meta property="og:type" content="{% block og_type %}website{% endblock %}">
         <meta property="og:locale" content="{{ app.request.locale == 'en' ? 'en_GB' : 'fr_FR' }}">
         <meta property="og:title" content="{{ block('title') }}">
@@ -28,10 +28,10 @@
         <meta name="twitter:image" content="{{ site_origin }}{{ asset(social_image) }}">
         <meta name="twitter:image:alt" content="{{ social_image_alt }}">
         <link rel="canonical" href="{{ canonical_url }}">
-        {% for locale in ['fr', 'en'] %}
+        {% if not french_only|default(false) %}{% for locale in ['fr', 'en'] %}
         <link rel="alternate" hreflang="{{ locale }}" href="{{ site_origin }}{{ path(current_route, route_parameters[locale]|merge({'_locale': locale})) }}">
         {% endfor %}
-        <link rel="alternate" hreflang="x-default" href="{{ site_origin }}{{ path(current_route, route_parameters.fr|merge({'_locale': 'fr'})) }}">
+        <link rel="alternate" hreflang="x-default" href="{{ site_origin }}{{ path(current_route, route_parameters.fr|merge({'_locale': 'fr'})) }}">{% endif %}
         <link rel="alternate" type="application/rss+xml" title="{{ site_name }} — {{ 'editorial.journal'|trans }}" href="{{ site_origin }}{{ path('app_blog_feed') }}">
         <link rel="describedby" type="text/plain" href="{{ site_origin }}{{ path('app_llms') }}">
         {% if entry is defined %}<link rel="alternate" type="text/markdown" href="{{ site_origin }}{{ path(current_route == 'app_blog_article' ? 'app_blog_markdown' : 'app_case_markdown', {'slug': entry.slugs[app.request.locale]}) }}">{% endif %}

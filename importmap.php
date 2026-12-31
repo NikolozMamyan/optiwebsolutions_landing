@@ -24,6 +24,10 @@ return [
         'path' => './assets/app.js',
         'entrypoint' => true,
     ],
+    'offer' => [
+        'path' => './assets/offer.js',
+        'entrypoint' => true,
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],
