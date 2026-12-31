@@ -1,5 +1,6 @@
 {% extends 'legal/base.html.twig' %}
 {% block title %}{{ 'Politique de confidentialité —'|trans }} {{ site_name }}{% endblock %}
+{% block updated %}<time datetime="2026-12-31">{{ '31 décembre 2026'|trans }}</time>{% endblock %}
 {% block description %}{{ 'Découvrez comment OptiWebSolutions traite les données de contact, les réservations Cal.com et la préférence de thème, et comment exercer vos droits.'|trans }}{% endblock %}
 {% block legal_heading %}{{ 'Votre vie privée.'|trans }}<br><em>{{ 'En toute transparence.'|trans }}</em>{% endblock %}
 {% block legal_intro %}{{ 'Politique de confidentialité : vos données, leurs usages et vos droits.'|trans }}{% endblock %}
@@ -13,13 +14,13 @@
     <section>
         <h2>{{ '2. Données concernées'|trans }}</h2>
         <ul>
-            <li><strong>{{ 'Prise de contact :'|trans }}</strong> {{ 'nom, coordonnées professionnelles, adresse e-mail, numéro de téléphone et informations sur votre projet que vous communiquez par e-mail, téléphone ou WhatsApp.'|trans }}</li>
+            <li><strong>{{ 'Prise de contact :'|trans }}</strong> {{ 'privacy.contact'|trans }}</li>
             <li><strong>{{ 'Rendez-vous :'|trans }}</strong> {{ 'nom, e-mail, créneau choisi et réponses aux champs demandés dans le calendrier Cal.com.'|trans }}</li>
             <li><strong>{{ 'Fonctionnement technique :'|trans }}</strong> {{ 'l’adresse IP et les informations nécessaires à l’acheminement des requêtes sont transmises à l’hébergeur. Des journaux techniques peuvent être produits pour la sécurité et le diagnostic des incidents.'|trans }}</li>
             <li><strong>{{ 'Préférence d’affichage :'|trans }}</strong> {{ 'votre choix de thème clair ou sombre est conservé dans le stockage local de votre navigateur.'|trans }}</li>
             {% if analytics_enabled %}<li><strong>{{ 'analytics.privacy.label'|trans }}</strong> {{ 'analytics.privacy.data'|trans }}</li>{% endif %}
         </ul>
-        <p>{{ 'Le site vitrine ne propose pas de compte utilisateur, de paiement en ligne ni de formulaire de contact interne. Les informations demandées par Cal.com pour réserver sont indiquées dans son interface. Vous pouvez choisir un autre moyen de contact.'|trans }}</p>
+        <p>{{ 'privacy.form'|trans }}</p>
     </section>
     <section>
         <h2>{{ '3. Finalités et bases légales'|trans }}</h2>

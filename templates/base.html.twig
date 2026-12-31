@@ -2,7 +2,7 @@
 {% set site_origin = site_url|trim('/') %}
 {% set route_parameters = localized_parameters|default({'fr': {}, 'en': {}}) %}
 {% set canonical_url = site_origin ~ path(current_route, route_parameters[app.request.locale]|merge({'_locale': app.request.locale})) %}
-{% set social_image = entry is defined ? entry.cover : (service is defined ? service.cover : 'blog/creation-site-web-strasbourg.webp') %}
+{% set social_image = entry is defined ? entry.cover : (service is defined ? service.cover : 'social-share.png') %}
 {% set social_image_alt = entry is defined ? (entry.key ~ '.image_alt')|trans : (service is defined ? (service.key ~ '.image_alt')|trans : 'editorial.default_image_alt'|trans) %}
 {% set analytics_enabled = app.environment == 'prod' and (google_analytics_id|default('') matches '/^G-[A-Z0-9]+$/') %}
 <!DOCTYPE html>

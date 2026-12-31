@@ -1,0 +1,4 @@
+{% for y in [52, 118, 184] %}
+<g class="v-rack" style="--i:{{ loop.index0 }}"><rect class="v-win" x="48" y="{{ y }}" width="200" height="54" rx="14"/><circle class="v-led" cx="72" cy="{{ y + 27 }}" r="6"/><path class="v-line" d="M94 {{ y + 20 }}h62"/><path class="v-line v-soft" d="M94 {{ y + 35 }}h40"/><path class="v-rule v-vent" d="M196 {{ y + 17 }}v20M206 {{ y + 17 }}v20M216 {{ y + 17 }}v20M226 {{ y + 17 }}v20"/></g>
+{% endfor %}
+<g class="v-shield"><path class="v-a" d="M304 84l52 20v44c0 36-22 58-52 70-30-12-52-34-52-70v-44z"/><path class="v-pulse" d="M266 152h20l9-22 14 42 11-26 6 6h16" pathLength="100"/></g>

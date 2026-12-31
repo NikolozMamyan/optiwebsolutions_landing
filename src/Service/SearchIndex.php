@@ -18,7 +18,7 @@ final class SearchIndex
     public function pages(): array
     {
         $pages = [];
-        foreach (['app_home', 'app_contact', 'app_blog', 'app_case_studies', 'app_author', 'app_legal', 'app_privacy_policy', 'app_terms_and_conditions'] as $route) {
+        foreach (['app_home', 'app_brief', 'app_contact', 'app_blog', 'app_case_studies', 'app_author', 'app_legal', 'app_privacy_policy', 'app_terms_and_conditions'] as $route) {
             $pages[] = ['urls' => $this->urls($route)];
         }
         foreach ($this->services->all() as $service) {

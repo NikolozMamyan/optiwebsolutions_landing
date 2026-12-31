@@ -1,15 +1,12 @@
 {% extends 'layout.html.twig' %}
-{% block structured_data %}
-<script type="application/ld+json">{{ {
-    '@context': 'https://schema.org', '@graph': [
-        {'@type': 'Service', '@id': canonical_url ~ '#website-service', 'name': 'Site web'|trans, 'description': 'Une vitrine soignée, rapide et pensée pour transformer vos visiteurs en contacts. Votre image, jusque dans le moindre détail.'|trans, 'provider': {'@id': site_origin ~ '/#organization'}, 'url': canonical_url ~ '#expertises'},
-        {'@type': 'Service', '@id': canonical_url ~ '#application-service', 'name': 'Développement Symfony sur mesure'|trans, 'description': 'Un espace client, un outil métier, une plateforme SaaS. Une solution qui s’adapte à vos processus et accompagne votre activité.'|trans, 'provider': {'@id': site_origin ~ '/#organization'}, 'url': canonical_url ~ '#expertises'},
-        {'@type': 'Service', '@id': canonical_url ~ '#it-service', 'name': 'Infogérance'|trans, 'description': 'Gardez le cap sur votre métier. Nous vous accompagnons dans le suivi, la maintenance et la gestion de votre environnement informatique.'|trans, 'provider': {'@id': site_origin ~ '/#organization'}, 'url': canonical_url ~ '#expertises'}
-    ]
-}|json_encode(15)|raw }}</script>
-{% endblock %}
 {% import '_ui.html.twig' as ui %}
-{% set whatsapp_url = 'https://wa.me/' ~ whatsapp_number ~ '?text=' ~ ('Bonjour OptiWebSolutions, j’aimerais discuter de mon projet avec vous.'|trans|url_encode) %}
+{% block structured_data %}
+{% set offers = [] %}
+{% for service in service_catalog.all %}
+    {% set offers = offers|merge([{'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': (service.key ~ '.nav')|trans, 'description': (service.key ~ '.intro')|trans, 'url': site_origin ~ path('app_service', {'slug': service.slugs[app.request.locale]}), 'provider': {'@id': site_origin ~ '/#organization'}, 'areaServed': {'@type': 'Country', 'name': 'France'}}}]) %}
+{% endfor %}
+<script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'OfferCatalog', '@id': canonical_url ~ '#services', 'name': 'nav.needs'|trans, 'itemListElement': offers}|json_encode(15)|raw }}</script>
+{% endblock %}
 {% set tools = [
     { name: 'Symfony', icon: 'symfony', color: '#202223' },
     { name: 'PHP', icon: 'php', color: '#777bb3' },
@@ -21,12 +18,20 @@
     { name: 'Figma', icon: 'figma', color: '#a259ff' }
 ] %}
 
+{% set projects = [
+    { id: 'consultants', name: 'Les-Consultants', url: 'https://elearning-lesconsultants.com' },
+    { id: 'lnstrade', name: 'Lnstrade', url: 'https://lnstrade.fr/en/' },
+    { id: 'mykeynest', name: 'MYKEYNEST', url: 'https://key-nest.com', own: true },
+    { id: 'ultrapop', name: 'ULTRAPOP', url: 'https://ultrapop.com' },
+    { id: 'catalogue', name: 'Catalogue digital'|trans, url: 'https://lnstrade.fr/catalogue' }
+] %}
+
 {% block content %}
     {% set ticker_columns = [
         ['creative-studio', 'virtual-reality', 'glass-orbit', 'connected-infrastructure'],
         ['digital-iris', 'glass-orbit', 'creative-studio', 'virtual-reality']
     ] %}
-    <main id="contenu">
+    <main id="contenu" class="studio">
         <section class="hero" id="accueil" aria-labelledby="hero-title" data-controller="tools" data-tools-pause-label-value="{{ 'Mettre le carrousel en pause'|trans }}" data-tools-play-label-value="{{ 'Relancer le carrousel'|trans }}">
             <div class="hero-glow" aria-hidden="true"><span></span><span></span></div>
             <div class="hero-inner">
@@ -35,7 +40,7 @@
                     <h1 id="hero-title">{{ 'Le digital qui fait'|trans }} <em>{{ 'avancer votre entreprise.'|trans }}</em></h1>
                     <p class="hero-description">{{ 'Un site qui vous ressemble. Des outils qui vous simplifient la vie.'|trans }} {{ 'Une informatique sur laquelle vous pouvez compter.'|trans }}</p>
                     <div class="hero-actions">
-                        <a class="button button-dark" href="{{ path('app_contact') }}">{{ 'Parlons de votre projet'|trans }} <span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a>
+                        <a class="button button-dark" href="{{ path('app_brief') }}">{{ 'nav.brief'|trans }} <span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a>
                         <a class="button button-outline" href="#approche">{{ 'Découvrir notre approche'|trans }} <span class="button-arrow">{{ ui.icon('arrow-down') }}</span></a>
                     </div>
                     <div class="hero-reassurance"><span class="mini-brand" aria-hidden="true"><svg class="brand-symbol" focusable="false"><use href="{{ asset('brand-symbol.svg') }}#mark"></use></svg></span><p><strong>{{ 'Une idée. Un interlocuteur. Un projet qui avance.'|trans }}</strong><br>{{ 'À vos côtés, de la première discussion au suivi quotidien.'|trans }}</p></div>
@@ -71,198 +76,85 @@
             </div>
         </section>
 
-        <section class="section container approach-section" id="approche" aria-labelledby="approche-title">
-            <div class="section-heading reveal">
-                <p class="eyebrow">{{ 'Simple, clair, ensemble'|trans }}</p>
-                <h2 id="approche-title">{{ 'De votre idée au concret,'|trans }} <em>{{ 'sans les complications.'|trans }}</em></h2>
-                <p class="approach-intro">{{ 'Vous connaissez votre métier. Nous donnons vie à vos idées.'|trans }}</p>
+        <section class="section intro" aria-labelledby="demo-title" data-controller="blocks">
+            <div class="intro-blocks" aria-hidden="true"></div>
+            <div class="container intro-copy">
+                <h2 id="demo-title">{{ 'home.hero.title'|trans }}</h2>
+                <p>{{ 'home.hero.lead'|trans }}</p>
             </div>
-            <ol class="approach-journey" role="list">
-                {% for step in [
-                    { visual: 'discovery', image: 'creative-studio', title: 'Échange & cadrage'|trans, text: 'home.approach.discovery'|trans, outcome: 'home.approach.discovery_outcome'|trans },
-                    { visual: 'design', image: 'virtual-reality', title: 'Design & développement'|trans, text: 'home.approach.design'|trans, outcome: 'home.approach.design_outcome'|trans },
-                    { visual: 'launch', image: 'glass-orbit', title: 'Tests & mise en ligne'|trans, text: 'home.approach.launch'|trans, outcome: 'home.approach.launch_outcome'|trans },
-                    { visual: 'support', image: 'connected-infrastructure', title: 'Suivi & évolution'|trans, text: 'home.approach.support'|trans, outcome: 'home.approach.support_outcome'|trans }
-                ] %}
-                    <li class="approach-step approach-step-{{ step.visual }} reveal">
-                        <div class="approach-visual" aria-hidden="true">
-                            <img class="approach-image" src="{{ asset('generated/' ~ step.image ~ '-480.webp') }}" srcset="{{ asset('generated/' ~ step.image ~ '-480.webp') }} 480w, {{ asset('generated/' ~ step.image ~ '.webp') }} 800w" sizes="(max-width: 640px) 80vw, 420px" alt="" width="800" height="1000" loading="lazy" decoding="async">
-                            <span class="approach-outcome"><span class="approach-outcome-dot"></span>{{ step.outcome }}</span>
+            <div class="container">{{ include('partials/_scene.html.twig') }}</div>
+        </section>
+
+        <section class="section container needs" id="expertises" aria-labelledby="needs-title">
+            <div class="studio-heading"><h2 id="needs-title">{{ 'home.needs.title'|trans }}</h2><p>{{ 'home.needs.lead'|trans }}</p></div>
+            <ul class="needs-list" role="list" data-controller="needs" data-action="pointerover->needs#show focusin->needs#show">
+                {% for service in service_catalog.all %}
+                <li class="need{% if loop.first %} is-active{% endif %}" data-needs-target="item">
+                    <a href="{{ path('app_service', {'slug': service.slugs[app.request.locale]}) }}"><em>{{ (service.key ~ '.tag')|trans }}</em><span>{{ (service.key ~ '.nav')|trans }}</span>{{ ui.icon('arrow-up-right') }}</a>
+                    <div class="need-stage{% if loop.first %} is-playing{% endif %}" aria-hidden="true">{{ include('partials/_visual.html.twig', {name: service.visual}) }}<p>{{ (service.key ~ '.takeaway')|trans }}</p></div>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="section work" id="solutions" aria-labelledby="work-title">
+            <div class="container studio-heading"><h2 id="work-title">{{ 'home.work.title'|trans }}</h2><p>{{ 'home.work.lead'|trans }}</p></div>
+            <div class="deck" data-controller="deck" data-action="keydown.left->deck#previous keydown.right->deck#next">
+                <div class="deck-stage" data-deck-target="stage" data-action="pointerdown->deck#grab pointerup->deck#release">
+                    {% for project in projects %}
+                    {% set case = cases|filter(item => item.id == project.id)|first %}
+                    <article class="deck-card{% if loop.first %} is-active{% endif %}" id="projet-{{ project.id }}" style="--d:{{ loop.index0 }};--a:{{ loop.index0 }}" data-deck-target="card" data-action="click->deck#pick">
+                        <div class="deck-shot"><p aria-hidden="true"><i></i><i></i><i></i><span>{{ project.url|replace({'https://': ''})|split('/')|first }}</span></p><img src="{{ asset(case.cover) }}" srcset="{{ asset(case.cover_small) }} 640w, {{ asset(case.cover) }} {{ case.width }}w" sizes="(max-width: 760px) 86vw, 860px" alt="{{ (case.key ~ '.image_alt')|trans }}" width="{{ case.width }}" height="{{ case.height }}" loading="lazy" decoding="async" draggable="false"></div>
+                        <div class="deck-copy">
+                            <div><h3>{{ project.name }}</h3><p>{{ (case.key ~ '.excerpt')|trans }}{% if project.own is defined %} <b>{{ 'home.work.own'|trans }}</b>{% endif %}</p></div>
+                            <div class="deck-links"><a class="button button-outline button-small" href="{{ path('app_case_study', {'slug': case.slugs[app.request.locale]}) }}" aria-label="{{ 'editorial.case_named'|trans({'%client%': case.client}) }}">{{ 'home.work.case'|trans }}<span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a><a class="text-link" href="{{ project.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'home.work.open'|trans }} {{ project.name }}">{{ 'home.work.open'|trans }} {{ ui.icon('globe') }}</a></div>
                         </div>
-                        <div class="approach-caption">
-                            <span class="approach-number" aria-hidden="true">0{{ loop.index }}</span>
-                            <h3>{{ step.title }}</h3>
-                            <p>{{ step.text }}</p>
-                        </div>
-                    </li>
+                    </article>
+                    {% endfor %}
+                </div>
+                <div class="container deck-nav" role="group" aria-label="{{ 'home.work.tabs'|trans }}">
+                    <button class="deck-arrow" type="button" aria-label="{{ 'home.work.prev'|trans }}" data-action="deck#previous">{{ ui.icon('arrow-right') }}</button>
+                    <div>{% for project in projects %}<button type="button" aria-pressed="{{ loop.first ? 'true' : 'false' }}" aria-controls="projet-{{ project.id }}" data-deck-target="tab" data-action="deck#choose">{{ project.name }}</button>{% endfor %}</div>
+                    <button class="deck-arrow" type="button" aria-label="{{ 'home.work.next'|trans }}" data-action="deck#next">{{ ui.icon('arrow-right') }}</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="section container method" id="approche" aria-labelledby="method-title">
+            <div class="studio-heading"><h2 id="method-title">{{ 'home.method.title'|trans }}</h2><p>{{ 'home.method.lead'|trans }}</p></div>
+            <ol class="method-steps" role="list">
+                {% for step in 1..4 %}
+                <li data-controller="play">
+                    {{ include('partials/_build_step.svg.twig', {step: step}) }}
+                    <h3>{{ ('home.method.' ~ step ~ '.title')|trans }}</h3>
+                    <p>{{ ('home.method.' ~ step ~ '.text')|trans }}</p>
+                    <p class="method-get">{{ ui.icon('check') }}{{ ('home.method.' ~ step ~ '.get')|trans }}</p>
+                </li>
                 {% endfor %}
             </ol>
-            <p class="approach-context reveal">{{ 'home.entity_summary'|trans }}</p>
         </section>
 
-        <section class="container cta-strip reveal" aria-labelledby="approach-contact-title">
-            <div class="cta-copy">
-                <p>{{ 'Une idée en tête ?'|trans }}</p>
-                <h2 id="approach-contact-title"><em>{{ 'On lui donne une suite.'|trans }}</em></h2>
+        <section class="section container person" id="agence" aria-labelledby="person-title">
+            <figure class="person-photo"><img src="{{ asset('nikoloz-avatar.jpg') }}" alt="{{ 'author.image_alt'|trans }}" width="384" height="384" loading="lazy" decoding="async"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M37 10h17v17M53 11 31 33"/></svg></figure>
+            <div class="person-copy">
+                <h2 id="person-title">{{ 'home.person.title'|trans }}</h2>
+                <p>{{ 'home.person.text'|trans }}</p>
+                <div class="person-links"><a class="button button-outline" href="{{ path('app_contact') }}">{{ 'services.discuss'|trans }}<span class="button-arrow">{{ ui.icon('messages') }}</span></a><a class="text-link" href="{{ path('app_author') }}">{{ 'home.person.about'|trans }} {{ ui.icon('arrow-up-right') }}</a></div>
             </div>
-            <div class="strip-actions">
-                <a class="button cta-phone" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'Contacter OptiWebSolutions sur WhatsApp'|trans }} : {{ contact_phone_display }}">{{ ui.icon('whatsapp') }} <span>{{ contact_phone }}</span><span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a>
-                <a class="button button-outline" href="#solutions">{{ 'Voir les possibilités'|trans }} <span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a>
-            </div>
+            <dl class="person-facts">{% for fact in 1..3 %}<div><dt>{{ ('home.person.' ~ fact ~ '.title')|trans }}</dt><dd>{{ ('home.person.' ~ fact ~ '.text')|trans }}</dd></div>{% endfor %}</dl>
         </section>
 
-        <section class="section container" id="expertises" aria-labelledby="expertises-title">
-            <div class="section-heading reveal"><p class="eyebrow">{{ 'Trois expertises, un seul partenaire'|trans }}</p><h2 id="expertises-title">{{ 'Le bon outil.'|trans }}<br><em>{{ 'Pour le bon besoin.'|trans }}</em></h2></div>
-            <div class="expertise-stack">
-                {% for card in [
-                    { key: 'website', icon: 'globe', image: 'generated/creative-studio', kicker: 'Votre présence en ligne'|trans, title: ['Des sites web'|trans, 'qui font la différence.'|trans], text: 'Une vitrine soignée, rapide et pensée pour transformer vos visiteurs en contacts. Votre image, jusque dans le moindre détail.'|trans, checks: ['Design adapté à votre identité'|trans, 'Mobile, tablette et ordinateur'|trans, 'Structure pensée pour le référencement'|trans], links: [{ url: path('app_service', {'slug': service_catalog.all.website.slugs[app.request.locale]}), label: 'service.website.nav'|trans }] },
-                    { key: 'application', icon: 'code', image: 'generated/glass-orbit', kicker: 'Vos idées, en application'|trans, title: ['Des applications'|trans, 'qui vous ressemblent.'|trans], text: 'Un espace client, un outil métier, une plateforme SaaS. Une solution qui s’adapte à vos processus et accompagne votre activité.'|trans, checks: ['Développement Symfony sur mesure'|trans, 'Connexions à vos outils existants'|trans, 'Une base conçue pour évoluer'|trans], links: [{ url: path('app_service', {'slug': service_catalog.all.symfony.slugs[app.request.locale]}), label: 'service.symfony.nav'|trans }, { url: path('app_service', {'slug': service_catalog.all.saas.slugs[app.request.locale]}), label: 'service.saas.nav'|trans }] },
-                    { key: 'managed', icon: 'server', image: 'generated/connected-infrastructure', kicker: 'Votre tranquillité au quotidien'|trans, title: ['Une informatique'|trans, 'entre de bonnes mains.'|trans], text: 'Gardez le cap sur votre métier. Nous vous accompagnons dans le suivi, la maintenance et la gestion de votre environnement informatique.'|trans, checks: ['Suivi de votre infrastructure'|trans, 'Maintenance et mises à jour'|trans, 'Un contact pour vos besoins techniques'|trans], links: [{ url: path('app_service', {'slug': service_catalog.all.managed.slugs[app.request.locale]}), label: 'service.managed.nav'|trans }] },
-                    { key: 'ai', icon: 'sparkles', image: 'generated/digital-iris', kicker: 'Moins de tâches, plus de valeur'|trans, title: ['L’IA, là où elle'|trans, 'vous simplifie la vie.'|trans], text: 'Automatiser une tâche répétitive, faciliter la recherche d’informations ou connecter vos outils : on étudie ensemble ce qui peut vous faire gagner du temps, avec l’IA lorsque c’est pertinent.'|trans, checks: ['Assistants métier'|trans, 'Intégrations'|trans, 'Automatisation'|trans], links: [] }
-                ] %}
-                    <article class="expertise-card expertise-card-{{ card.key }}" style="--stack-index: {{ loop.index0 }}">
-                        <div class="expertise-copy">
-                            <p class="card-kicker"><span class="service-icon">{{ ui.icon(card.icon) }}</span>{{ card.kicker }}</p>
-                            <h3>{{ card.title[0] }}<br><em>{{ card.title[1] }}</em></h3>
-                            <p>{{ card.text }}</p>
-                            <ul class="check-list">{% for check in card.checks %}<li>{{ check }}</li>{% endfor %}</ul>
-                            {% if card.links %}<div class="expertise-links">{% for link in card.links %}<a class="text-link" href="{{ link.url }}">{{ link.label }} {{ ui.icon('arrow-up-right') }}</a>{% endfor %}</div>{% endif %}
-                        </div>
-                        <figure class="expertise-visual"><img src="{{ asset(card.image ~ '.webp') }}" srcset="{{ asset(card.image ~ '-480.webp') }} 480w, {{ asset(card.image ~ '.webp') }} 800w" sizes="(max-width: 760px) 90vw, 480px" alt="" width="800" height="1000" loading="lazy" decoding="async"></figure>
-                    </article>
-                {% endfor %}
-            </div>
-        </section>
+        {{ include('partials/_start.html.twig') }}
 
-        {% set projects = [
-            {
-                id: 'consultants', name: 'Les-Consultants', headline: 'Former, simplement.'|trans,
-                category: 'Plateforme e-learning'|trans, cover: 'project-consultants', url: 'https://elearning-lesconsultants.com'
-            },
-            {
-                id: 'lnstrade', name: 'Lnstrade', headline: 'Une marque qui s’impose.'|trans,
-                category: 'Site corporate'|trans, cover: 'project-lnstrade', url: 'https://lnstrade.fr/en/'
-            },
-            {
-                id: 'ultrapop', name: 'ULTRAPOP', headline: 'Un univers. Une boutique.'|trans,
-                category: 'E-commerce'|trans, cover: 'project-ultrapop', url: 'https://ultrapop.com'
-            },
-            {
-                id: 'catalogue', name: 'Catalogue digital', headline: 'Vos produits prennent vie.'|trans,
-                category: 'Solution sur mesure'|trans, cover: 'project-catalogue', url: 'https://lnstrade.fr/catalogue'
-            },
-            {
-                id: 'mykeynest', name: 'MYKEYNEST', headline: 'Vos accès, sous contrôle.'|trans,
-                category: 'Application SaaS'|trans, cover: 'project-keynest', url: 'https://key-nest.com'
-            }
-        ] %}
-        <section class="section portfolio-section" id="solutions" aria-labelledby="solutions-title">
-            <div class="section-heading container reveal"><p class="eyebrow">{{ 'Des projets qui parlent pour nous'|trans }}</p><h2 id="solutions-title">{{ 'Des outils concrets.'|trans }}<br><em>{{ 'De nouvelles possibilités.'|trans }}</em></h2><p>{{ 'Cinq projets, cinq univers. Le même soin du détail.'|trans }}</p></div>
-            <div class="container projects-grid">
-                {% for project in projects %}
-                    {% set project_case = cases|filter(case => case.id == project.id)|first %}
-                    {% set case_url = path('app_case_study', {'slug': project_case.slugs[app.request.locale]}) %}
-                    <article class="project-card reveal">
-                        <a class="project-cover" href="{{ case_url }}" aria-label="{{ 'Découvrir le projet'|trans }} {{ project.name }}">
-                            <img src="{{ asset('generated/' ~ project.cover ~ '.webp') }}" srcset="{{ asset('generated/' ~ project.cover ~ '-720.webp') }} 720w, {{ asset('generated/' ~ project.cover ~ '.webp') }} 1440w" sizes="(max-width: 640px) 90vw, {{ loop.last ? '90vw' : '45vw' }}" alt="" width="1440" height="960" loading="lazy" decoding="async">
-                            <span class="project-brand project-brand-{{ project.id }}">{{ project.name }}</span>
-                            <span class="project-cover-link" aria-hidden="true">{{ 'editorial.case_read'|trans }}</span>
-                        </a>
-                        <div class="project-caption">
-                            <div><p class="project-category">{{ project.category }}</p><h3><a href="{{ case_url }}">{{ project.headline }}</a></h3></div>
-                            <a class="project-live" href="{{ project.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'Découvrir le projet'|trans }} {{ project.name }}">{{ ui.icon('globe') }}</a>
-                        </div>
-                    </article>
-                {% endfor %}
-            </div>
-        </section>
+        {{ include('partials/_faq.html.twig', {
+            faq_heading: 'home.faq.title'|trans,
+            faqs: ['price', 'small', 'time', 'takeover', 'after', 'where']|map(id => {question: ('home.faq.' ~ id ~ '.q')|trans, answer: ('home.faq.' ~ id ~ '.a')|trans})
+        }) }}
 
-        <section class="section container" aria-labelledby="engagements-title">
-            <div class="section-heading reveal"><p class="eyebrow">{{ 'Une collaboration en confiance'|trans }}</p><h2 id="engagements-title">{{ 'Du code, du soin,'|trans }}<br><em>{{ 'et des engagements clairs.'|trans }}</em></h2></div>
-            <div class="commitments-grid">
-                <article class="commitment-card commitment-wide reveal"><span class="commitment-icon">{{ ui.icon('messages') }}</span><h3>{{ 'Vous savez où en est votre projet.'|trans }}</h3><p>{{ 'Des échanges réguliers, des explications compréhensibles et des décisions prises ensemble. Vous avez un interlocuteur, pas un numéro de ticket.'|trans }}</p><span class="card-footnote">{{ 'La communication, du début à la suite.'|trans }}</span></article>
-                <article class="commitment-card commitment-accent reveal"><span class="card-kicker">{{ 'Notre façon de travailler'|trans }}</span><span class="big-word">{{ 'À vos'|trans }}<br><em>{{ 'côtés.'|trans }}</em></span><p>{{ 'Un partenariat qui ne s’arrête pas à la mise en ligne.'|trans }}</p></article>
-                <article class="commitment-card reveal"><span class="commitment-icon">{{ ui.icon('code') }}</span><h3>{{ 'Votre projet.'|trans }}<br>{{ 'Votre code.'|trans }}</h3><p>{{ 'Pour un développement sur mesure, les livrables et les conditions de reprise sont définis dès le départ.'|trans }}</p></article>
-                <article class="commitment-card commitment-wide reveal"><span class="commitment-icon">{{ ui.icon('shield') }}</span><h3>{{ 'Un cadre clair, avant de commencer.'|trans }}</h3><p>{{ 'Le périmètre, les étapes, le budget et le suivi sont convenus ensemble. Vous pouvez vous concentrer sur l’essentiel : votre activité.'|trans }}</p><span class="card-footnote">{{ 'Chaque projet commence par une bonne discussion.'|trans }}</span></article>
-            </div>
-        </section>
-
-        <section class="section container agency-section" id="agence" aria-labelledby="agence-title">
-            <div class="section-heading reveal"><p class="eyebrow">{{ 'Derrière vos outils, un partenaire'|trans }}</p><h2 id="agence-title">{{ 'La technique, oui.'|trans }}<br><em>{{ 'L’humain, toujours.'|trans }}</em></h2></div>
-            <div class="agency-card reveal"><div class="agency-brand-panel"><span class="agency-decoration decoration-one"></span><span class="agency-decoration decoration-two"></span><div class="brand-lockup" role="img" aria-label="{{ site_name }}">{% include 'partials/_brand.html.twig' %}</div><span class="agency-brand-caption">{{ 'Vos idées. Notre savoir-faire.'|trans }}</span></div><div class="agency-copy"><span class="project-category">{{ site_name }}</span><h3>{{ 'Un partenaire impliqué'|trans }}<br>{{ 'dans votre quotidien.'|trans }}</h3><p>{{ 'Créer un outil utile commence par comprendre ceux qui l’utilisent. Nous prenons le temps d’écouter votre besoin pour construire une solution adaptée à votre entreprise.'|trans }}</p><p>{{ 'Du web à l’infogérance, notre approche reste la même : de la clarté, du concret et une relation directe.'|trans }}</p><p>{{ 'seo.home.location'|trans }}</p><a class="text-link" href="mailto:{{ contact_email }}">{{ 'Faisons connaissance'|trans }} {{ ui.icon('arrow-up-right') }}</a></div></div>
-        </section>
-
-        <section class="section container ideas-section" id="offres" aria-labelledby="offres-title">
-            <div class="section-heading reveal"><p class="eyebrow">{{ 'Des pistes pour vous inspirer'|trans }}</p><h2 id="offres-title">{{ 'Une idée aujourd’hui.'|trans }} <em>{{ 'Votre projet demain.'|trans }}</em></h2><p>{{ 'Voici quelques idées pour faire avancer votre entreprise. On imagine la suite ensemble, autour de vos besoins.'|trans }}</p></div>
-            <div class="ideas-grid">
-                <article class="idea-card idea-card-website reveal">
-                    <div class="idea-card-top">
-                        <div class="idea-copy">
-                            <p class="card-kicker">{{ 'Présence en ligne'|trans }}</p>
-                            <h3>{{ 'Site web'|trans }}</h3>
-                            <p class="idea-description">{{ 'home.ideas.website_description'|trans }}</p>
-                        </div>
-                        <div class="idea-visual"><img src="{{ asset('generated/creative-studio.webp') }}" srcset="{{ asset('generated/creative-studio-480.webp') }} 480w, {{ asset('generated/creative-studio.webp') }} 800w" sizes="(max-width: 960px) 90vw, 350px" alt="" width="800" height="1000" loading="lazy" decoding="async"></div>
-                    </div>
-                    <ul class="idea-tags" role="list"><li>{{ 'Site vitrine d’entreprise'|trans }}</li><li>{{ 'Boutique en ligne'|trans }}</li><li>{{ 'Catalogue digital interactif'|trans }}</li></ul>
-                    <div class="idea-footer"><a class="button button-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'Imaginons votre site'|trans }}"><span class="idea-button-label">{{ 'Imaginons votre site'|trans }}</span><span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a><span class="idea-index" aria-hidden="true">01</span></div>
-                </article>
-                <article class="idea-card idea-card-featured reveal">
-                    <div class="idea-card-top">
-                        <div class="idea-copy">
-                            <p class="card-kicker">{{ 'Applications & plateformes'|trans }}</p>
-                            <h3>{{ 'Webapp & SaaS'|trans }}</h3>
-                            <p class="idea-description">{{ 'home.ideas.application_description'|trans }}</p>
-                        </div>
-                        <div class="idea-visual"><img src="{{ asset('generated/glass-orbit.webp') }}" srcset="{{ asset('generated/glass-orbit-480.webp') }} 480w, {{ asset('generated/glass-orbit.webp') }} 800w" sizes="(max-width: 960px) 90vw, 350px" alt="" width="800" height="1000" loading="lazy" decoding="async"><span class="idea-recommended">{{ ui.icon('sparkles') }} {{ 'Pensé pour votre métier'|trans }}</span></div>
-                    </div>
-                    <ul class="idea-tags" role="list"><li>{{ 'Espace client personnalisé'|trans }}</li><li>{{ 'Tableau de bord métier'|trans }}</li><li>{{ 'Automatisation'|trans }}</li></ul>
-                    <div class="idea-footer"><a class="button button-dark" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'Créons votre outil'|trans }}"><span class="idea-button-label">{{ 'Créons votre outil'|trans }}</span><span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a><span class="idea-index" aria-hidden="true">02</span></div>
-                </article>
-                <article class="idea-card idea-card-managed reveal">
-                    <div class="idea-card-top">
-                        <div class="idea-copy">
-                            <p class="card-kicker">{{ 'Sérénité au quotidien'|trans }}</p>
-                            <h3>{{ 'Infogérance'|trans }}</h3>
-                            <p class="idea-description">{{ 'home.ideas.managed_description'|trans }}</p>
-                        </div>
-                        <div class="idea-visual"><img src="{{ asset('generated/connected-infrastructure.webp') }}" srcset="{{ asset('generated/connected-infrastructure-480.webp') }} 480w, {{ asset('generated/connected-infrastructure.webp') }} 800w" sizes="(max-width: 960px) 90vw, 350px" alt="" width="800" height="1000" loading="lazy" decoding="async"></div>
-                    </div>
-                    <ul class="idea-tags" role="list"><li>{{ 'home.ideas.hosting'|trans }}</li><li>{{ 'home.ideas.maintenance'|trans }}</li><li>{{ 'home.ideas.support'|trans }}</li></ul>
-                    <div class="idea-footer"><a class="button button-outline" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ 'Parlons de votre IT'|trans }}"><span class="idea-button-label">{{ 'Parlons de votre IT'|trans }}</span><span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a><span class="idea-index" aria-hidden="true">03</span></div>
-                </article>
-            </div>
-            <div class="ideas-reassurance"><span>{{ ui.icon('check') }} {{ 'Des idées comme point de départ'|trans }}</span><span>{{ ui.icon('check') }} {{ 'Un projet adapté à vos besoins'|trans }}</span><span>{{ ui.icon('check') }} {{ 'Un interlocuteur dédié'|trans }}</span></div>
-        </section>
-
-        {% include 'partials/_faq.html.twig' with {
-            faq_intro: 'Création web, applications & infogérance'|trans,
-            faq_heading: 'Vous avez des questions.'|trans,
-            faq_emphasis: 'On a des réponses.'|trans,
-            faqs: [
-                { question: 'Quels projets web réalise OptiWebSolutions ?'|trans, answer: 'Nous accompagnons les entreprises dans la création de sites vitrines, de boutiques en ligne, de plateformes e-learning, de catalogues digitaux et d’applications métier. Chaque projet part de vos objectifs et des besoins de vos utilisateurs.'|trans },
-                { question: 'Pourquoi créer une application web sur mesure avec Symfony ?'|trans, answer: 'Symfony permet de construire une application PHP structurée autour de vos besoins métier. Cette approche convient aux espaces clients, aux plateformes de formation, aux logiciels internes et aux projets qui nécessitent des fonctionnalités ou des intégrations spécifiques.'|trans },
-                { question: 'Combien coûte un site web ou une application sur mesure ?'|trans, answer: 'Le prix dépend du périmètre, du design, des fonctionnalités et des intégrations nécessaires. Nous proposons un devis personnalisé après le cadrage. Le budget et les livrables sont convenus avant le démarrage.'|trans },
-                { question: 'Combien de temps faut-il pour réaliser mon projet ?'|trans, answer: 'Le délai dépend de la taille du projet et des contenus disponibles. Après notre premier échange, nous établissons un calendrier avec des étapes de validation pour que vous puissiez suivre l’avancement.'|trans },
-                { question: 'Mon site sera-t-il adapté aux mobiles et au référencement naturel ?'|trans, answer: 'Les interfaces sont conçues pour les smartphones, les tablettes et les ordinateurs. Nous travaillons aussi la structure des pages, leurs titres, leurs métadonnées et les performances techniques. Le référencement dépend ensuite également de la qualité de vos contenus et de la concurrence sur vos recherches cibles.'|trans },
-                { question: 'Pouvez-vous créer un catalogue digital interactif ?'|trans, answer: 'Oui. Nous pouvons concevoir un catalogue adapté à vos produits : présentation interactive, feuilletage animé, navigation par catégories ou connexion à vos données. Les fonctionnalités et le mode de mise à jour sont définis avec vous pendant le cadrage.'|trans },
-                { question: 'Pouvez-vous reprendre et maintenir un site existant ?'|trans, answer: 'Nous pouvons étudier votre site, votre application ou votre infrastructure actuelle. Une première analyse permet d’identifier les contraintes techniques et les améliorations à prévoir. Nous définissons ensuite les modalités de maintenance, de suivi et d’évolution.'|trans },
-                { question: 'À quoi sert l’infogérance pour mon entreprise ?'|trans, answer: 'Elle permet de déléguer tout ou partie du suivi de votre environnement informatique. Le périmètre peut inclure la maintenance, les mises à jour, la supervision et l’accompagnement technique, selon ce qui est convenu dans votre offre.'|trans }
-            ]
-        } %}
-
-        <section class="section container closing-cta reveal" aria-labelledby="closing-title">
-            <p class="eyebrow">{{ 'À vous de jouer'|trans }}</p>
-            <span class="closing-outline" aria-hidden="true">OptiWeb</span>
-            <h2 id="closing-title">{{ 'Le prochain beau projet ?'|trans }}<br><em>{{ 'Le vôtre.'|trans }}</em></h2>
-            <p>{{ 'Une idée, un besoin, une envie de faire mieux. Parlons-en.'|trans }}</p>
-            <a class="button button-dark" href="{{ path('app_contact') }}">{{ 'Donnons vie à votre projet'|trans }} <span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a>
-        </section>
         <section class="section container home-journal" aria-labelledby="home-journal-title">
-            <div class="editorial-section-heading reveal"><div><p class="eyebrow">{{ 'editorial.home.eyebrow'|trans }}</p><h2 id="home-journal-title">{{ 'editorial.home.heading'|trans }}<br><em>{{ 'editorial.home.emphasis'|trans }}</em></h2><p>{{ 'editorial.home.intro'|trans }}</p></div><a class="button button-outline" href="{{ path('app_blog') }}">{{ 'editorial.home.all'|trans }}<span class="button-arrow">{{ ui.icon('arrow-up-right') }}</span></a></div>
-            <div class="journal-grid">{% for article in articles|slice(0, 2) %}{% include 'editorial/_article_card.html.twig' with {'heading_level': 3} %}{% endfor %}</div>
+            <div class="studio-heading"><h2 id="home-journal-title">{{ 'home.journal.title'|trans }}</h2><p>{{ 'home.journal.lead'|trans }}</p></div>
+            <div class="journal-grid">{% for article in articles|filter(article => article.id in ['excel', 'budget'])|slice(0, 2) %}{{ include('editorial/_article_card.html.twig', {'heading_level': 3}) }}{% endfor %}</div>
+            <p class="journal-more"><a class="text-link" href="{{ path('app_blog') }}">{{ 'editorial.home.all'|trans }} {{ ui.icon('arrow-up-right') }}</a><a class="text-link" href="{{ path('app_case_studies') }}">{{ 'home.work.all'|trans }} {{ ui.icon('arrow-up-right') }}</a></p>
         </section>
-        {% include 'editorial/_cases_section.html.twig' %}
     </main>
-
 {% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'layout.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% block title %}{{ 'brief.meta.title'|trans }} — {{ site_name }}{% endblock %}
+{% block description %}{{ 'brief.meta.description'|trans }}{% endblock %}
+{% macro choice(name, value, label, checked = false) %}<label class="pill"><input type="radio" name="{{ name }}" value="{{ label }}"{{ checked ? ' checked' }}><span>{{ label }}</span></label>{% endmacro %}
+
+{% block content %}
+<main id="contenu" class="studio brief" data-controller="brief" data-brief-presets-value="{{ types|json_encode|e('html_attr') }}" data-brief-labels-value="{{ {step: 'brief.step'|trans, type: 'brief.text.type'|trans, parts: 'brief.text.parts'|trans, start: 'brief.text.start'|trans, when: 'brief.text.when'|trans, budget: 'brief.text.budget'|trans, message: 'brief.text.message'|trans, send: 'brief.send'|trans, sending: 'brief.sending'|trans, copy: 'brief.copy'|trans, copied: 'brief.copied'|trans, pick: 'brief.pick'|trans, required: 'contact.modal.name_error'|trans, error: 'contact.modal.error'|trans, limit: 'contact.modal.rate_limit'|trans, session: 'contact.modal.csrf_error'|trans}|json_encode|e('html_attr') }}">
+    <header class="container brief-head"><h1>{{ 'brief.title'|trans }}</h1><p>{{ 'brief.lead'|trans }}</p></header>
+    <noscript><p class="container brief-noscript">{{ 'brief.noscript'|trans }} <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p></noscript>
+    <div class="container brief-layout">
+        <form class="brief-form" method="post" action="{{ path('app_prospect_submit') }}" novalidate data-brief-target="form" data-action="submit->brief#submit change->brief#changed input->brief#clear">
+            <input type="hidden" name="_token" value="{{ csrf_token('contact') }}">
+            <div class="brief-progress"><p data-brief-target="counter" aria-live="polite">{{ 'brief.step'|trans({'%now%': 1, '%count%': 4}) }}</p><span aria-hidden="true">{% for step in 1..4 %}<i data-brief-target="bar"{% if loop.first %} class="is-on"{% endif %}></i>{% endfor %}</span></div>
+
+            <fieldset data-brief-target="step">
+                <legend tabindex="-1">{{ 'brief.type.title'|trans }}</legend>
+                <div class="type-grid">{% for type in types|keys %}<label class="type-choice"><input type="radio" name="type" value="{{ type }}" data-label="{{ ('brief.type.' ~ type)|trans }}"{{ type == selected_type ? ' checked' }}><span><svg aria-hidden="true" viewBox="0 0 48 48">{{ include('partials/_type_icon.svg.twig') }}</svg><b>{{ ('brief.type.' ~ type)|trans }}</b><small>{{ ('brief.type.' ~ type ~ '.hint')|trans }}</small></span></label>{% endfor %}</div>
+            </fieldset>
+
+            <fieldset data-brief-target="step" hidden>
+                <legend tabindex="-1">{{ 'brief.parts.title'|trans }}</legend>
+                <p class="brief-hint">{{ 'brief.parts.hint'|trans }}</p>
+                <div class="pills">{% for part in parts %}<label class="pill"><input type="checkbox" name="part" value="{{ part }}" data-label="{{ ('brief.part.' ~ part)|trans }}"><span>{{ ('brief.part.' ~ part)|trans }}</span></label>{% endfor %}</div>
+            </fieldset>
+
+            <fieldset data-brief-target="step" hidden>
+                <legend tabindex="-1">{{ 'brief.frame.title'|trans }}</legend>
+                <div class="brief-group" role="group" aria-labelledby="brief-start"><p id="brief-start">{{ 'brief.start.label'|trans }}</p><div class="pills">{% for item in ['new', 'files', 'tool', 'code'] %}{{ _self.choice('start', item, ('brief.start.' ~ item)|trans) }}{% endfor %}</div></div>
+                <div class="brief-group" role="group" aria-labelledby="brief-when"><p id="brief-when">{{ 'brief.when.label'|trans }}</p><div class="pills">{% for item in ['soon', 'quarter', 'later', 'open'] %}{{ _self.choice('when', item, ('brief.when.' ~ item)|trans) }}{% endfor %}</div></div>
+                <div class="brief-group" role="group" aria-labelledby="brief-budget"><p id="brief-budget">{{ 'brief.budget.label'|trans }}</p><div class="pills">{% for item in ['a', 'b', 'c', 'd', 'open'] %}{{ _self.choice('budget', item, ('brief.budget.' ~ item)|trans) }}{% endfor %}</div><p class="brief-hint">{{ 'brief.budget.hint'|trans }}</p></div>
+            </fieldset>
+
+            <fieldset data-brief-target="step" hidden>
+                <legend tabindex="-1">{{ 'brief.you.title'|trans }}</legend>
+                <div class="contact-form-fields">
+                    <div class="contact-form-row">
+                        <div class="contact-field"><label for="brief-first">{{ 'contact.modal.first_name'|trans }} <span aria-hidden="true">*</span></label><input id="brief-first" type="text" name="firstName" autocomplete="given-name" maxlength="100" required></div>
+                        <div class="contact-field"><label for="brief-last">{{ 'contact.modal.last_name'|trans }} <span aria-hidden="true">*</span></label><input id="brief-last" type="text" name="lastName" autocomplete="family-name" maxlength="100" required></div>
+                    </div>
+                    <div class="contact-form-row">
+                        <div class="contact-field"><label for="brief-email">{{ 'contact.modal.email'|trans }} <span aria-hidden="true">*</span></label><input id="brief-email" type="email" name="email" autocomplete="email" maxlength="180" placeholder="{{ 'contact.modal.email_placeholder'|trans }}" required></div>
+                        <div class="contact-field"><label for="brief-phone">{{ 'Téléphone'|trans }} <span class="contact-field-optional">{{ 'contact.modal.optional'|trans }}</span></label><input id="brief-phone" type="tel" name="phone" autocomplete="tel" maxlength="40" placeholder="{{ 'contact.modal.phone_placeholder'|trans }}"></div>
+                    </div>
+                    <div class="contact-field"><label for="brief-note">{{ 'brief.you.message'|trans }} <span class="contact-field-optional">{{ 'contact.modal.optional'|trans }}</span></label><textarea id="brief-note" name="note" rows="4" maxlength="3500" placeholder="{{ 'brief.you.message_hint'|trans }}"></textarea></div>
+                </div>
+                <p class="brief-hint">{{ 'brief.privacy'|trans }} <a href="{{ path('app_privacy_policy') }}">{{ 'Confidentialité'|trans }}</a></p>
+            </fieldset>
+
+            <p class="brief-error" role="alert" hidden data-brief-target="error"></p>
+            <div class="brief-actions">
+                <button class="text-link" type="button" hidden data-brief-target="back" data-action="brief#back">{{ 'brief.back'|trans }}</button>
+                <button class="button button-dark" type="submit"><span data-brief-target="nextLabel">{{ 'brief.next'|trans }}</span><span class="button-arrow">{{ ui.icon('arrow-right') }}</span></button>
+            </div>
+        </form>
+
+        <section class="brief-done" hidden data-brief-target="done">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path class="d-box" pathLength="100" d="M29 10h-4c-8.300 0-15 6.700-15 15v14c0 8.300 6.700 15 15 15h14c8.300 0 15-6.700 15-15v-4"/><path class="d-arrow" d="M37 10h17v17M53 11 31 33"/></svg>
+            <h2 tabindex="-1">{{ 'brief.done.title'|trans }}</h2>
+            <p>{{ 'brief.done.text'|trans }}</p>
+            <div class="intro-actions"><a class="button button-dark" href="{{ path('app_contact') }}" data-contact-page>{{ 'brief.done.book'|trans }}<span class="button-arrow">{{ ui.icon('calendar') }}</span></a><button class="button button-outline" type="button" data-action="brief#copy"><span>{{ 'brief.copy'|trans }}</span><span class="button-arrow">{{ ui.icon('check') }}</span></button></div>
+        </section>
+
+        <aside class="brief-side" aria-label="{{ 'brief.preview.label'|trans }}">
+            <div class="maker" data-brief-target="maker" data-kind="empty">
+                <p class="maker-bar" aria-hidden="true"><i></i><i></i><i></i><span>{{ 'brief.preview.name'|trans }}</span></p>
+                <div class="maker-body">
+                    <div class="maker-nav" aria-hidden="true"><svg class="brand-symbol"><use href="{{ asset('brand-symbol.svg') }}#mark"></use></svg><i></i><i></i><i></i></div>
+                    <div class="maker-main">
+                        <p class="maker-title" data-brief-target="title">{{ 'brief.preview.empty'|trans }}</p>
+                        <ul class="maker-blocks" role="list" data-brief-target="blocks">{% for part in parts %}<li data-part="{{ part }}" hidden><svg viewBox="0 0 130 58" aria-hidden="true">{{ include('partials/_part_icon.svg.twig') }}</svg><span>{{ ('brief.part.' ~ part)|trans }}</span></li>{% endfor %}</ul>
+                    </div>
+                </div>
+            </div>
+            <dl class="maker-facts" data-brief-target="facts"></dl>
+            <p class="maker-note">{{ 'brief.preview.note'|trans }}</p>
+        </aside>
+    </div>
+</main>
+{% endblock %}

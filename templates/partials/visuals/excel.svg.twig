@@ -1,0 +1,17 @@
+<g class="v-sheet">
+    <rect class="v-win" x="24" y="58" width="196" height="172" rx="10"/>
+    <path class="v-rule" d="M24 88h196M24 122h196M24 156h196M24 190h196M70 58v172M134 58v172"/>
+    <text class="v-note" x="35" y="78">v7_FINAL</text>
+    <path class="v-warn" d="M134 122h12l-12 12zM70 156h12l-12 12z"/>
+</g>
+{% for row in [[95, 74], [129, 126], [163, 178]] %}
+<g class="v-cellrow" style="--i:{{ loop.index0 }};--dy:{{ row[1] - row[0] }}px">
+    <rect class="v-cell v-cell-a" x="76" y="{{ row[0] }}" width="52" height="20" rx="4"/>
+    <rect class="v-cell v-cell-b" x="140" y="{{ row[0] }}" width="{{ [66, 48, 58][loop.index0] }}" height="20" rx="4"/>
+</g>
+{% endfor %}
+<g class="v-app">
+    <rect class="v-win" x="216" y="44" width="164" height="206" rx="16"/>
+    <circle class="v-a" cx="234" cy="59" r="4"/>
+    {% for y in [74, 126, 178] %}<g class="v-card" style="--i:{{ loop.index0 }}"><rect class="v-s" x="230" y="{{ y }}" width="136" height="44" rx="10"/><rect class="v-a" x="240" y="{{ y + 12 }}" width="20" height="20" rx="6"/><path class="v-line" d="M272 {{ y + 17 }}h62"/><path class="v-line v-soft" d="M272 {{ y + 29 }}h40"/><path class="v-tick" d="M344 {{ y + 22 }}l5 5 9-10"/></g>{% endfor %}
+</g>

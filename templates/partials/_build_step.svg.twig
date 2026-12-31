@@ -1,0 +1,16 @@
+{# The same tool at four moments: drawn, half built, live, extended. #}
+<svg class="build build-{{ step }}" viewBox="0 0 260 190" aria-hidden="true" focusable="false">
+    <rect class="b-frame" x="20" y="20" width="{{ step == 4 ? 176 : 220 }}" height="150" rx="16"/>
+    {% if step < 4 %}
+    <rect class="b-block b-1" x="34" y="34" width="92" height="56" rx="11"/>
+    <rect class="b-block b-2" x="136" y="34" width="90" height="122" rx="11"/>
+    <rect class="b-block b-3" x="34" y="100" width="92" height="56" rx="11"/>
+    {% else %}
+    <rect class="b-block b-1" x="32" y="32" width="72" height="56" rx="11"/>
+    <rect class="b-block b-2" x="112" y="32" width="72" height="126" rx="11"/>
+    <rect class="b-block b-3" x="32" y="98" width="72" height="60" rx="11"/>
+    <rect class="b-extra" x="206" y="76" width="44" height="44" rx="12"/><path class="b-plus" d="M228 88v20M218 98h20"/>
+    {% endif %}
+    {% if step == 1 %}<path class="b-pencil" d="M0 0l7-20 34-34 13 13-34 34z"/>{% endif %}
+    {% if step == 3 %}<circle class="b-seal" cx="236" cy="28" r="20"/><path class="b-check" d="M227 28l7 7 12-14"/>{% endif %}
+</svg>

@@ -1,0 +1,9 @@
+<rect class="v-win" x="44" y="34" width="312" height="232" rx="16"/>
+<path class="v-rule" d="M44 62h312"/><circle class="v-a" cx="62" cy="48" r="4"/><circle class="v-b" cx="76" cy="48" r="4"/>
+{% for line in [[0, 74, 60], [16, 112, 40], [16, 86, 78], [32, 60, 96], [16, 128, 0], [0, 48, 70]] %}
+<g class="v-code" style="--i:{{ loop.index0 }}"><text class="v-num" x="66" y="{{ 96 + loop.index0 * 29 }}">{{ loop.index }}</text>
+    <path class="v-old" d="M{{ 90 + line[0] }} {{ 92 + loop.index0 * 29 }}h{{ line[1] }}{% if line[2] %}m14 0h{{ line[2] }}{% endif %}"/>
+    <path class="v-new" d="M{{ 90 + line[0] }} {{ 92 + loop.index0 * 29 }}h{{ line[1] }}{% if line[2] %}m14 0h{{ line[2] }}{% endif %}" pathLength="100"/>
+    <path class="v-tick" d="M326 {{ 91 + loop.index0 * 29 }}l5 5 9-10"/></g>
+{% endfor %}
+<rect class="v-scan" x="50" y="76" width="300" height="30" rx="8"/>

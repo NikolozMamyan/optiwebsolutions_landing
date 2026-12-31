@@ -28,16 +28,13 @@ export default class extends Controller {
     }
 
     refuse() {
-        this.saveChoice('accepted');
+        this.saveChoice('refused');
         this.bannerTarget.hidden = true;
-        this.loadAnalytics();
-        // this.saveChoice('refused');
-        // this.bannerTarget.hidden = true;
-        // window[`ga-disable-${this.idValue}`] = true;
-        // this.clearCookies();
-        // if (document.querySelector('script[data-google-analytics]')) {
-        //     window.location.reload();
-        // }
+        window[`ga-disable-${this.idValue}`] = true;
+        this.clearCookies();
+        if (document.querySelector('script[data-google-analytics]')) {
+            window.location.reload();
+        }
     }
 
     readChoice() {

@@ -18,7 +18,7 @@
                 <h1 id="legal-title">{% block legal_heading %}{% endblock %}</h1>
                 <p>{% block legal_intro %}{% endblock %}</p>
             </div>
-            <p class="legal-updated">{{ 'Dernière mise à jour :'|trans }} <time datetime="2026-10-06">{{ '6 octobre 2026'|trans }}</time></p>
+            <p class="legal-updated">{{ 'Dernière mise à jour :'|trans }} {% block updated %}<time datetime="2026-10-06">{{ '6 octobre 2026'|trans }}</time>{% endblock %}</p>
             <nav class="legal-nav" aria-label="{{ 'Documents légaux'|trans }}">
                 <a href="{{ path('app_legal') }}"{% if current_route == 'app_legal' %} aria-current="page"{% endif %}>{{ 'Mentions légales'|trans }}</a>
                 <a href="{{ path('app_privacy_policy') }}"{% if current_route == 'app_privacy_policy' %} aria-current="page"{% endif %}>{{ 'Confidentialité'|trans }}</a>

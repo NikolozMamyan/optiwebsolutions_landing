@@ -1,6 +1,6 @@
 {% import '_ui.html.twig' as ui %}
 <section class="section container faq-section" id="faq" aria-labelledby="faq-title">
-    <div class="section-heading reveal"><p class="eyebrow">{{ faq_intro }}</p><h2 id="faq-title">{{ faq_heading }}<br><em>{{ faq_emphasis }}</em></h2></div>
+    <div class="section-heading reveal">{% if faq_intro|default %}<p class="eyebrow">{{ faq_intro }}</p>{% endif %}<h2 id="faq-title">{{ faq_heading }}{% if faq_emphasis|default %}<br><em>{{ faq_emphasis }}</em>{% endif %}</h2></div>
     <div class="faq-list reveal" data-controller="faq">
         {% for faq in faqs %}
             <details class="faq-item" data-faq-target="item" data-action="toggle->faq#toggle"><summary>{{ faq.question }}<span class="faq-plus" aria-hidden="true"></span></summary><p>{{ faq.answer }}</p></details>

@@ -1,0 +1,41 @@
+{% import '_ui.html.twig' as ui %}
+{# Four orders kept in a spreadsheet move into an application. Fictional names and amounts. #}
+{% set orders = [
+    { ref: '1042', client: 'Atelier Nord', amount: 1240, state: 'todo', lane: 0 },
+    { ref: '1043', client: 'Maison Lila', amount: 380, state: 'ready', lane: 1 },
+    { ref: '1044', client: 'Garage du Pont', amount: 2115, state: 'wait', lane: 0 },
+    { ref: '1045', client: 'Studio Olive', amount: 640, state: 'sent', lane: 2 }
+] %}
+<div class="scene" role="group" aria-label="{{ 'home.scene.label'|trans }}" data-controller="scene" data-mode="app">
+    <div class="scene-switch">
+        <button type="button" aria-pressed="false" data-scene-target="switch" data-mode="sheet" data-action="scene#choose">{{ 'home.scene.files'|trans }}</button>
+        <button type="button" aria-pressed="true" data-scene-target="switch" data-mode="app" data-action="scene#choose">{{ 'home.scene.app'|trans }}</button>
+        <span aria-hidden="true"></span>
+    </div>
+    <div class="scene-stage">
+        <span class="scene-ghost scene-ghost-a" aria-hidden="true"></span><span class="scene-ghost scene-ghost-b" aria-hidden="true"></span>
+        <div class="scene-window">
+            <div class="scene-layer scene-sheet" aria-hidden="true">
+                <p class="scene-title"><svg viewBox="0 0 16 16"><path d="M2 2h12v12H2zM2 6h12M2 10h12M6 2v12"/></svg>{{ 'home.scene.file'|trans }}</p>
+                <div class="scene-letters"><span></span><span>A</span><span>B</span><span>C</span><span>D</span></div>
+                <div class="scene-heads"><span>1</span><span>{{ 'home.scene.col.ref'|trans }}</span><span>{{ 'home.scene.col.client'|trans }}</span><span>{{ 'home.scene.col.amount'|trans }}</span><span>{{ 'home.scene.col.state'|trans }}</span></div>
+                <div class="scene-numbers">{% for n in 2..7 %}<span>{{ n }}</span>{% endfor %}</div>
+                <p class="scene-sticky">{{ 'home.scene.sticky'|trans }}</p>
+            </div>
+            <div class="scene-layer scene-app" aria-hidden="true">
+                <div class="scene-side"><svg class="brand-symbol"><use href="{{ asset('brand-symbol.svg') }}#mark"></use></svg><span class="is-on">{{ 'home.scene.orders'|trans }}</span><span>{{ 'home.scene.nav.clients'|trans }}</span><span>{{ 'home.scene.nav.planning'|trans }}</span><span>{{ 'home.scene.nav.invoices'|trans }}</span></div>
+                <div class="scene-top"><strong>{{ 'home.scene.orders'|trans }}</strong><span class="scene-sync">{{ 'home.scene.sync'|trans }}</span></div>
+                <div class="scene-lanes">{% for lane in ['prepare', 'ready', 'sent'] %}<div><p>{{ ('home.scene.lane.' ~ lane)|trans }}<b data-scene-target="count">{{ [2, 1, 1][loop.index0] }}</b></p></div>{% endfor %}</div>
+            </div>
+            {% for order in orders %}
+            <button type="button" class="scene-order" style="--i:{{ loop.index0 }};--lane:{{ order.lane }};--row:{{ loop.index0 == 2 ? 1 : 0 }}" data-lane="{{ order.lane }}" data-scene-target="order" data-action="scene#advance">
+                <span class="o-ref">{{ order.ref }}</span><span class="o-client">{{ order.client }}</span><span class="o-amount">{{ ui.euro(order.amount) }}</span><span class="o-state" aria-hidden="true">{{ ('home.scene.state.' ~ order.state)|trans }}</span>
+                <svg class="o-next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
+            </button>
+            {% endfor %}
+            <p class="scene-total" aria-hidden="true"><span>{{ 'home.scene.total'|trans }}</span><b class="is-wrong">#REF!</b><b class="is-right">{{ ui.euro(4375) }}</b></p>
+            <p class="scene-toast" role="status" data-scene-target="toast" data-text="{{ 'home.scene.toast'|trans }}"></p>
+        </div>
+    </div>
+    <p class="scene-hint">{{ 'home.scene.hint'|trans }}</p>
+</div>

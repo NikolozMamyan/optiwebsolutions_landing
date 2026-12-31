@@ -406,7 +406,7 @@ final class EditorialContent
         [
             'id' => 'mykeynest', 'key' => 'case.mykeynest', 'client' => 'MYKEYNEST',
             'slugs' => ['fr' => 'mykeynest-gestion-acces-entreprise', 'en' => 'mykeynest-business-access-management'],
-            'cover' => 'projects/mykeynest-blurred.webp', 'cover_small' => 'projects/mykeynest-blurred-640.webp', 'width' => 1819, 'height' => 865,
+            'cover' => 'projects/mykeynest-dashboard.webp', 'cover_small' => 'projects/mykeynest-dashboard-640.webp', 'width' => 1800, 'height' => 1125,
             'url' => 'https://key-nest.com', 'tint' => '#d7efe7',
             'published' => '2026-10-06', 'modified' => '2026-10-06', 'minutes' => 3,
             'sections' => ['brief' => ['paragraphs' => 2, 'bullets' => 0], 'design' => ['paragraphs' => 2, 'bullets' => 3], 'journey' => ['paragraphs' => 2, 'bullets' => 0]],

@@ -1,0 +1,6 @@
+{% import '_ui.html.twig' as ui %}
+<section class="section container start" id="offres" aria-labelledby="start-title">
+    <h2 id="start-title">{{ 'home.start.title'|trans }}</h2>
+    <p>{{ 'home.start.lead'|trans }}</p>
+    <ul role="list">{% for type in ['app', 'portal', 'saas', 'site', 'shop', 'automation', 'takeover', 'unsure'] %}<li><a href="{{ path('app_brief', {type: type}) }}"><svg aria-hidden="true" viewBox="0 0 48 48">{{ include('partials/_type_icon.svg.twig') }}</svg>{{ ('brief.type.' ~ type)|trans }}</a></li>{% endfor %}</ul>
+</section>

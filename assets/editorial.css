@@ -115,16 +115,7 @@
 .reader-related { padding-top: 50px; border-top: 1px solid var(--border); }
 .reader-related > .journal-card { max-width: 680px; }
 .home-journal .journal-card :is(h2, h3) { font-size: 29px; }
-
-.home-entity-summary { max-width: 820px; margin-inline: auto; }
-.expertise-card .expertise-secondary-link { margin-top: 14px; grid-column: span 2; }
 .service-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 25px; margin-block: 30px 45px; }
-.service-overview { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; align-items: center; margin-bottom: 65px; }
-.service-overview .reader-takeaway { margin: 0; padding: 35px; }
-.service-overview .check-list { margin-top: 25px; }
-.service-preview { min-width: 0; }
-.service-preview img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow); }
-.service-preview figcaption { margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .author-header { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 45px; align-items: center; margin-bottom: 40px; }
 .author-portrait { width: 190px; height: 190px; border: 1px solid var(--border); border-radius: 50%; object-fit: cover; box-shadow: var(--shadow); }
 .author-header h1 { margin-top: 15px; }
@@ -143,8 +134,6 @@
 }
 
 @media (max-width: 760px) {
-    .service-overview { grid-template-columns: 1fr; gap: 28px; margin-bottom: 40px; }
-    .service-overview .reader-takeaway { padding: 26px; }
     .service-actions { gap: 22px; align-items: flex-start; flex-direction: column; }
     .service-actions .button { max-width: 100%; font-size: 16px; padding: 10px 10px 10px 20px; }
     .author-header { grid-template-columns: 1fr; gap: 25px; }
