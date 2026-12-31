@@ -18,6 +18,8 @@
             <li><strong>{{ 'Rendez-vous :'|trans }}</strong> {{ 'nom, e-mail, créneau choisi et réponses aux champs demandés dans le calendrier Cal.com.'|trans }}</li>
             <li><strong>{{ 'Fonctionnement technique :'|trans }}</strong> {{ 'l’adresse IP et les informations nécessaires à l’acheminement des requêtes sont transmises à l’hébergeur. Des journaux techniques peuvent être produits pour la sécurité et le diagnostic des incidents.'|trans }}</li>
             <li><strong>{{ 'Préférence d’affichage :'|trans }}</strong> {{ 'votre choix de thème clair ou sombre est conservé dans le stockage local de votre navigateur.'|trans }}</li>
+            <li><strong>{{ 'measure.privacy.label'|trans }}</strong> {{ 'measure.privacy.data'|trans }}</li>
+            <li><strong>{{ 'document.privacy.label'|trans }}</strong> {{ 'document.privacy.data'|trans }}</li>
             {% if analytics_enabled %}<li><strong>{{ 'analytics.privacy.label'|trans }}</strong> {{ 'analytics.privacy.data'|trans }}</li>{% endif %}
         </ul>
         <p>{{ 'privacy.form'|trans }}</p>
@@ -29,8 +31,9 @@
             <li><strong>{{ 'Réaliser et suivre une prestation :'|trans }}</strong> {{ 'exécution du contrat. Lorsque vous êtes le contact d’une entreprise cliente, notre intérêt légitime à gérer cette relation professionnelle peut également s’appliquer.'|trans }}</li>
             <li><strong>{{ 'Facturer et conserver les justificatifs obligatoires :'|trans }}</strong> {{ 'respect des obligations légales.'|trans }}</li>
             <li><strong>{{ 'Assurer la disponibilité et la sécurité du site :'|trans }}</strong> {{ 'intérêt légitime à maintenir un service fiable et à prévenir les incidents.'|trans }}</li>
+            <li><strong>{{ 'measure.privacy.goal'|trans }}</strong> {{ 'measure.privacy.basis'|trans }}</li>
         </ul>
-        {% if analytics_enabled %}<p>{{ 'analytics.privacy.purpose'|trans }}</p>{% else %}<p>{{ 'Les données ne sont pas vendues. Le site n’intègre actuellement aucun outil de mesure d’audience, de publicité ciblée ou de rejeu de sessions.'|trans }}</p>{% endif %}
+        {% if analytics_enabled %}<p>{{ 'analytics.privacy.purpose'|trans }}</p>{% else %}<p>{{ 'measure.privacy.no_ads'|trans }}</p>{% endif %}
     </section>
     <section>
         <h2>{{ '4. Destinataires et services externes'|trans }}</h2>
@@ -53,6 +56,7 @@
             <li><strong>{{ 'Pièces comptables et factures :'|trans }}</strong> {{ 'dix ans à compter de la clôture de l’exercice concerné.'|trans }}</li>
             <li><strong>{{ 'Journaux techniques :'|trans }}</strong> {{ 'selon les paramètres de l’hébergement, pour la durée nécessaire au diagnostic, à la sécurité et aux obligations applicables.'|trans }}</li>
             <li><strong>{{ 'Préférence de thème :'|trans }}</strong> {{ 'jusqu’à sa modification ou à l’effacement du stockage local dans votre navigateur.'|trans }}</li>
+            <li><strong>{{ 'measure.privacy.label'|trans }}</strong> {{ 'measure.privacy.retention'|trans }}</li>
             {% if analytics_enabled %}<li><strong>{{ 'analytics.privacy.label'|trans }}</strong> {{ 'analytics.privacy.retention'|trans }}</li>{% endif %}
         </ul>
         <p>{{ 'Les services externes appliquent leurs propres règles aux données qu’ils traitent pour leur fonctionnement. Une suppression auprès de'|trans }} {{ site_name }} {{ 'ne ferme pas votre compte chez ces fournisseurs.'|trans }}</p>
@@ -60,6 +64,8 @@
     <section>
         <h2>{{ '6. Cookies et stockage local'|trans }}</h2>
         {% if analytics_enabled %}<p>{{ 'analytics.privacy.storage'|trans }}</p>{% else %}<p>{{ 'Le site mémorise uniquement sa préférence de thème dans le stockage local, sous la clé'|trans }} <code>{{ 'optiwebsolutions-theme'|trans }}</code>{{ '. Cette préférence d’interface reste sur votre appareil ; elle ne sert pas à suivre vos visites. Vous pouvez l’effacer depuis les paramètres de votre navigateur.'|trans }}</p>{% endif %}
+        <p>{{ 'measure.privacy.storage'|trans }}</p>
+        <p class="measure-choice"><button class="button button-outline" type="button" data-measure-target="choice" data-action="measure#toggle" data-off-label="{{ 'measure.privacy.stop'|trans }}" data-on-label="{{ 'measure.privacy.resume'|trans }}" data-on="{{ 'measure.privacy.counted'|trans }}" data-off="{{ 'measure.privacy.not_counted'|trans }}">{{ 'measure.privacy.stop'|trans }}</button> <span data-measure-target="state" role="status"></span></p>
         <p>{{ 'Les polices et les images du site sont hébergées localement. Le calendrier intégré dépend de Cal.com, qui décrit ses cookies de connexion, de préférence et de sécurité dans sa'|trans }} <a href="https://cal.com/privacy" target="_blank" rel="noopener noreferrer">{{ 'politique de confidentialité'|trans }}</a>{{ '. L’ouverture d’un lien externe vous soumet aux paramètres et aux règles du service visité.'|trans }}</p>
     </section>
     <section>

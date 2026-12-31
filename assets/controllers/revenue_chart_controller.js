@@ -38,7 +38,7 @@ export default class extends Controller {
             svg.append(this.el('text', { x: pad.left - 10, y: y(value) + 4, class: 'chart-axis', 'text-anchor': 'end' }, `${compact.format(value)} €`));
         }
 
-        const labelEvery = step < 34 ? Math.ceil(34 / step) : 1;
+        const labelEvery = step < 46 ? Math.ceil(46 / step) : 1;
         data.forEach((d, i) => {
             const cx = pad.left + step * i + step / 2;
             const group = this.el('g', { class: 'chart-column', tabindex: 0 });

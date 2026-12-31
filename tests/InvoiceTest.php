@@ -119,7 +119,7 @@ final class InvoiceTest extends WebTestCase
         $data['hiddenTexts'] = "confidentiel\nSIRET";
         $data['texts']['contact'] = 'Contact personnalisé confidentiel';
         $this->client->request('POST', '/admin/factures/'.$id.'/modifier', $data);
-        self::assertResponseRedirects('/admin/factures/'.$id.'/modifier', 303);
+        self::assertResponseRedirects('/admin/factures/'.$id, 303);
         $saved = static::getContainer()->get(EntityManagerInterface::class)->find(Invoice::class, $id);
         self::assertSame($number, $saved->getNumber());
         self::assertSame($createdAt->format('Y-m-d H:i:s'), $saved->getCreatedAt()->format('Y-m-d H:i:s'));
@@ -262,7 +262,7 @@ final class InvoiceTest extends WebTestCase
         $data['bankAccount'] = 'credit_mutuel';
         $data['items'] = [['description' => 'Maintenance du site', 'quantity' => '2', 'price' => '125', 'discount' => '10', 'showDetails' => '1']];
         $this->client->request('POST', '/admin/factures/'.$id.'/modifier', $data);
-        self::assertResponseRedirects('/admin/factures/'.$id.'/modifier', 303);
+        self::assertResponseRedirects('/admin/factures/'.$id, 303);
         $invoice = static::getContainer()->get(EntityManagerInterface::class)->find(Invoice::class, $id);
         self::assertSame('INV-20000101-0001', $invoice->getNumber());
         self::assertSame('2000-01-01 10:00:00', $invoice->getCreatedAt()->format('Y-m-d H:i:s'));

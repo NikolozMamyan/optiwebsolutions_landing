@@ -16,6 +16,10 @@ return [
         'path' => './assets/admin.js',
         'entrypoint' => true,
     ],
+    'document' => [
+        'path' => './assets/document.js',
+        'entrypoint' => true,
+    ],
     'app' => [
         'path' => './assets/app.js',
         'entrypoint' => true,

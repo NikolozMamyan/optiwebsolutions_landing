@@ -38,6 +38,7 @@ export default class extends Controller {
             hideEventTypeDetails: false,
             layout: 'month_view'
         });
+        cal('on', { action: 'bookingSuccessful', callback: () => window.dispatchEvent(new CustomEvent('site:action', { detail: 'booking' })) });
         const script = document.createElement('script');
         script.src = 'https://app.cal.com/embed/embed.js';
         script.async = true;

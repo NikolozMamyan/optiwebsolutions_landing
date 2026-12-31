@@ -1,0 +1,45 @@
+{% import '_ui.html.twig' as ui %}
+{% set label = invoice.quote ? 'Devis' : 'Facture' %}
+{% set first = invoice.client.firstName ?? null %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#050808">
+    <title>{{ label }} {{ invoice.number }} — {{ site_name }}</title>
+    <link rel="icon" href="/favicon.png"><link rel="preload" href="{{ asset('fonts/inter-tight.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <script src="{{ asset('theme.js') }}" nonce="{{ app.request.attributes.get('csp_nonce') }}"></script>
+    {{ importmap('document', {'nonce': app.request.attributes.get('csp_nonce')}) }}
+</head>
+<body class="client-doc">
+<header><span class="brand">{% include 'partials/_brand.html.twig' %}</span><a class="admin-copy" href="mailto:{{ contact_email }}?subject={{ (label ~ ' ' ~ invoice.number)|url_encode }}">{{ ui.icon('mail') }}<span>Poser une question</span></a></header>
+<main>
+    <section class="client-side">
+        {% if invoice.quote and invoice.answeredBy and invoice.quoteStatus == 'accepted' %}
+            <span class="client-seal" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36"/><path d="m25 41 10 10 21-22"/></svg></span>
+            <h1>C’est accepté, merci.</h1><p>{{ invoice.answeredBy }} a accepté ce devis le {{ invoice.answeredAt|date('d/m/Y à H:i', 'Europe/Paris') }}. Je reviens vers vous pour la suite.</p>
+        {% elseif invoice.quote and invoice.answeredBy and invoice.quoteStatus == 'refused' %}
+            <h1>Votre réponse est enregistrée.</h1><p>Vous avez décliné ce devis. Si le projet évolue, écrivez-moi : je l’adapterai avec plaisir.</p>
+        {% elseif invoice.quote %}
+            <h1>{{ first ? first ~ ', votre devis est prêt.' : 'Votre devis est prêt.' }}</h1><p>Prenez le temps de le lire. {{ open ? 'Vous pouvez l’accepter ici, en une minute.' : (invoice.quoteStatus == 'accepted' ? 'Il est déjà accepté.' : (invoice.quoteStatus == 'refused' ? 'Il n’est plus d’actualité.' : 'Sa date de validité est dépassée : écrivez-moi pour le renouveler.')) }}</p>
+        {% else %}
+            <h1>{{ invoice.paid ? 'Facture réglée, merci.' : (first ? first ~ ', voici votre facture.' : 'Voici votre facture.') }}</h1><p>{{ invoice.paid ? 'Gardez ce lien pour retrouver le document.' : 'Les coordonnées bancaires figurent sur le document. Indiquez son numéro dans le libellé du virement.' }}</p>
+        {% endif %}
+        <dl><div><dt>{{ label }}</dt><dd>{{ invoice.number }}</dd></div><div><dt>Montant</dt><dd>{{ invoice.total|number_format(2, ',', ' ') }} €</dd></div>{% if invoice.dueDate %}<div><dt>{{ invoice.quote ? 'Valable jusqu’au' : 'À régler avant le' }}</dt><dd>{{ invoice.dueDate|date('d/m/Y') }}</dd></div>{% endif %}</dl>
+        <a class="button button-outline" href="{{ path('document_pdf', {token: invoice.shareToken}) }}">{{ ui.icon('download') }}Télécharger le PDF</a>
+        {% if open %}
+        <form method="post" action="{{ path('document_answer', {token: invoice.shareToken}) }}" class="client-answer">
+            <input type="hidden" name="_token" value="{{ csrf_token('document_' ~ invoice.shareToken) }}">
+            <h2>Votre réponse</h2>
+            {% if error %}<p class="client-error" role="alert">{{ error }}</p>{% endif %}
+            <div class="invoice-field"><label for="answer-name">Prénom et nom</label><input id="answer-name" name="name" autocomplete="name" maxlength="200" value="{{ data.name }}" required></div>
+            <div class="invoice-field"><label for="answer-message">Message <span>(facultatif)</span></label><textarea id="answer-message" name="message" rows="3" maxlength="2000" placeholder="Une question, une date de démarrage souhaitée…">{{ data.message }}</textarea></div>
+            <label class="invoice-checkbox"><input type="checkbox" name="agree" value="1">J’ai lu le devis {{ invoice.number }} et je l’accepte pour un montant de {{ invoice.total|number_format(2, ',', ' ') }} €.</label>
+            <div class="client-buttons"><button class="button button-dark" type="submit" name="answer" value="accepted">{{ ui.icon('check') }}Accepter le devis</button><button class="link-button" type="submit" name="answer" value="refused">Décliner</button></div>
+            <p class="client-small">Votre nom, votre message, la date et l’heure de la réponse sont enregistrés avec le devis. <a href="{{ path('app_privacy_policy', {_locale: 'fr'}) }}" target="_blank" rel="noopener">Confidentialité</a></p>
+        </form>
+        {% endif %}
+    </section>
+    <section class="doc-desk" aria-label="Aperçu du document"><div class="paper" data-controller="paper"><iframe src="{{ path('document_preview', {token: invoice.shareToken}) }}" title="{{ label }} {{ invoice.number }}" data-paper-target="frame" data-action="load->paper#fit" tabindex="-1"></iframe></div></section>
+</main>
+</body>
+</html>

@@ -18,7 +18,7 @@ final class ClientRepository extends ServiceEntityRepository
     {
         $query = $this->createQueryBuilder('c')->orderBy('c.company', 'ASC')->addOrderBy('c.id', 'ASC');
         if ($search !== '') {
-            $query->andWhere('c.company LIKE :search OR c.firstName LIKE :search OR c.lastName LIKE :search OR c.vatNumber LIKE :search')->setParameter('search', '%'.addcslashes($search, '%_').'%');
+            $query->andWhere('c.company LIKE :search OR c.firstName LIKE :search OR c.lastName LIKE :search OR c.email LIKE :search OR c.vatNumber LIKE :search')->setParameter('search', '%'.addcslashes($search, '%_').'%');
         }
 
         return $query->getQuery()->getResult();

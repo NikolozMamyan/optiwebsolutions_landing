@@ -1,0 +1,7 @@
+{% macro euro(value, decimals = 0) %}{{ value|number_format(decimals, ',', ' ') }} €{% endmacro %}
+
+{% macro trend(value) %}{% if value is not null %}<span class="admin-trend {{ value >= 0 ? 'is-up' : 'is-down' }}">{{ value >= 0 ? '▲' : '▼' }} {{ value|abs|number_format(value|abs >= 100 ? 0 : 1, ',', ' ') }} %</span>{% endif %}{% endmacro %}
+
+{% macro state(invoice) %}<span class="invoice-status is-{{ invoice.state.tone }}">{{ invoice.state.label }}</span>{% endmacro %}
+
+{% macro s(count) %}{{ count > 1 ? 's' : '' }}{% endmacro %}

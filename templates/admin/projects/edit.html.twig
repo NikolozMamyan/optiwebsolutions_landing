@@ -2,7 +2,7 @@
 {% import '_ui.html.twig' as ui %}
 {% block title %}{{ project ? project.name : 'Nouveau projet' }}{% endblock %}
 {% block content %}
-<div class="admin-heading"><div><p class="eyebrow">Projets clients</p><h1>{{ project ? project.name : 'Nouveau projet' }}</h1><p>{{ project ? 'Renvoyez les fichiers pour mettre la maquette à jour : le lien reste le même.' : 'Le lien de consultation est généré automatiquement.' }}</p></div><a class="button button-outline" href="{{ path('admin_project_index') }}">Retour aux projets</a></div>
+<div class="admin-heading"><div><h1>{{ project ? project.name : 'Nouveau projet' }}</h1><p>{{ project ? 'Renvoyez les fichiers pour mettre la maquette à jour : le lien reste le même.' : 'Le lien de consultation est généré automatiquement.' }}</p></div><a class="button button-outline" href="{{ path('admin_project_index') }}">Retour aux projets</a></div>
 {% if errors %}<div class="invoice-errors" role="alert"><strong>Le projet n’a pas été enregistré :</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
 <form class="invoice-form" method="post" enctype="multipart/form-data" action="{{ project ? path('admin_project_edit', {id: project.id}) : path('admin_project_new') }}">
     <input type="hidden" name="_token" value="{{ csrf_token('project_' ~ (project ? project.id : 'new')) }}">

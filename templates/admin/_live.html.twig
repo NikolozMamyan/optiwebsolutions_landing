@@ -1,0 +1,4 @@
+<div class="live" id="live"{% if app.request.attributes.get('_route') == 'admin_visitors' or app.request.attributes.get('_route') == 'admin_visitors_live' %} data-controller="live" data-live-url-value="{{ path('admin_visitors_live') }}"{% endif %}>
+    <p class="live-count"><i class="{{ live|length ? 'is-on' }}" aria-hidden="true"></i><strong>{{ live|length }}</strong> {{ live|length > 1 ? 'personnes' : 'personne' }} sur le site en ce moment</p>
+    {% if live %}<ul>{% for visit in live %}<li><span>{{ visit.path }}</span><small>{{ deviceLabels[visit.device] ?? visit.device }}{% if visit.channel %}, {{ channelLabels[visit.channel]|lower }}{% endif %}</small></li>{% endfor %}</ul>{% endif %}
+</div>

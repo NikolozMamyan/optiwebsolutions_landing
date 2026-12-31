@@ -26,6 +26,7 @@ export default class extends Controller {
         this.element.setAttribute('aria-describedby', 'contact-modal-intro');
         document.documentElement.classList.add('contact-modal-open');
         this.element.showModal();
+        window.dispatchEvent(new CustomEvent('site:action', { detail: 'contact_open' }));
         this.firstNameTarget.focus({ preventScroll: true });
     }
 
@@ -57,6 +58,7 @@ export default class extends Controller {
                 this.errorTarget.hidden = false;
                 return;
             }
+            window.dispatchEvent(new CustomEvent('site:action', { detail: 'request_sent' }));
             this.formTarget.hidden = true;
             this.successTarget.hidden = false;
             this.element.setAttribute('aria-labelledby', 'contact-modal-success-title');

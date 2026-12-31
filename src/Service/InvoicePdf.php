@@ -20,7 +20,7 @@ final class InvoicePdf
     {
         $address = preg_replace('/(?<=[^\s,\n])(?=\d{5}\s+\p{L})/u', "\n", $invoice->getClientAddress());
         $html = $this->twig->render('admin/invoices/pdf.html.twig', [
-            'invoice' => $invoice, 'totals' => $this->service->totals($invoice->getItems()),
+            'invoice' => $invoice, 'totals' => $this->service->totals($invoice->getItems(), $invoice->getDeductions()),
             'bank' => InvoiceService::BANK_ACCOUNTS[$invoice->getBankAccount()],
             'addressLines' => preg_split('/[\r\n,]+/u', $address) ?: [],
             'logo' => 'data:image/png;base64,'.base64_encode(file_get_contents($this->projectDir.'/logo.png')),

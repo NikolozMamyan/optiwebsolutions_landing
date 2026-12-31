@@ -1,0 +1,124 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% import 'admin/_m.html.twig' as m %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% set recurrences = constant('App\\Entity\\Invoice::RECURRENCES') %}
+{% block content %}
+{% set kind = invoice.quote ? 'Devis' : (invoice.stage == 'deposit' ? 'Facture d’acompte' : (invoice.deductions ? 'Facture de solde' : 'Facture')) %}
+{% set canRemind = invoice.complete and (invoice.quote ? invoice.quoteStatus in [null, 'sent'] : invoice.paid == false) %}
+{% set fresh = app.request.query.get('nouvelle') %}
+<div class="admin-heading doc-heading">
+    <div><a class="back" href="{{ path('admin_invoice_index') }}">Devis et factures</a><h1>{{ invoice.number }}</h1>
+        <p>{{ kind }} pour {% if invoice.client %}<a href="{{ path('admin_client_show', {id: invoice.client.id}) }}">{{ invoice.clientName }}</a>{% else %}{{ invoice.clientName ?? 'un client à renseigner' }}{% endif %}</p></div>
+    <div class="invoice-actions">
+        {% if invoice.complete %}<a class="button button-outline" href="{{ path('admin_invoice_pdf', {id: invoice.id}) }}">{{ ui.icon('download') }}PDF</a>{% endif %}
+        <a class="button button-outline" href="{{ path('admin_invoice_edit', {id: invoice.id}) }}">{{ ui.icon('edit') }}{{ invoice.complete ? 'Modifier' : 'Compléter' }}</a>
+        {% if invoice.complete %}<a class="button button-dark" href="#envoyer" data-dialog-open="envoyer">{{ ui.icon('send') }}{{ invoice.sentAt ? 'Renvoyer' : 'Envoyer' }}</a>{% endif %}
+    </div>
+</div>
+
+<div class="doc">
+    <section class="doc-desk{{ fresh ? ' is-fresh' : '' }}" aria-label="Aperçu du document">
+        {% if invoice.complete %}
+        <div class="paper" data-controller="paper"><iframe src="{{ path('admin_invoice_preview', {id: invoice.id}) }}" title="Aperçu de {{ invoice.number }}" data-paper-target="frame" data-action="load->paper#fit" tabindex="-1"></iframe></div>
+        {% if fresh %}<span class="paper-stamp" aria-hidden="true">{{ kind }}</span>{% endif %}
+        {% else %}
+        <div class="admin-empty"><h2>Document à compléter</h2><p>Le numéro et la date viennent de l’import Laragon. Ajoutez le client, les prestations et le montant pour obtenir le PDF.</p><a class="button button-dark" href="{{ path('admin_invoice_edit', {id: invoice.id}) }}">Compléter</a></div>
+        {% endif %}
+    </section>
+
+    <aside class="doc-rail">
+        <section class="admin-card doc-state">
+            <div class="doc-amount"><strong>{{ invoice.total is null ? '—' : m.euro(invoice.total, 2) }}</strong>{{ m.state(invoice) }}</div>
+            {% if invoice.dueDate %}<p>{{ invoice.quote ? 'Valable jusqu’au' : 'À régler avant le' }} {{ invoice.dueDate|date('d/m/Y') }}</p>{% endif %}
+            {% if invoice.quote %}
+            <form class="status-switch" method="post" action="{{ path('admin_invoice_status', {id: invoice.id}) }}" data-swap role="group" aria-label="Statut du devis"><input type="hidden" name="_token" value="{{ csrf_token('invoice_status_' ~ invoice.id) }}">
+                {% for key, label in constant('App\\Entity\\Invoice::QUOTE_STATUSES') %}<button type="submit" name="status" value="{{ key }}" aria-pressed="{{ invoice.quoteStatus == key ? 'true' : 'false' }}">{{ label }}</button>{% endfor %}
+            </form>
+            {% if invoice.answeredBy %}<blockquote class="answer is-{{ invoice.quoteStatus }}"><p>{{ invoice.quoteStatus == 'accepted' ? 'Accepté' : 'Refusé' }} en ligne par <strong>{{ invoice.answeredBy }}</strong> le {{ invoice.answeredAt|date('d/m/Y à H:i', 'Europe/Paris') }}</p>{% if invoice.answer %}<p class="answer-text">{{ invoice.answer }}</p>{% endif %}</blockquote>{% endif %}
+            {% elseif invoice.complete or invoice.paid is null %}
+            <form class="pay-form" method="post" action="{{ path('admin_invoice_payment', {id: invoice.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('invoice_payment_' ~ invoice.id) }}"><input type="hidden" name="back" value="document">
+                {% if invoice.paid %}<p>{% if invoice.paidAt %}Payée le {{ invoice.paidAt|date('d/m/Y') }}{% else %}Payée, date de paiement non renseignée{% endif %}</p><button class="admin-copy" type="submit" name="status" value="unpaid">Marquer non payée</button>
+                {% else %}<button class="button button-dark" type="submit" name="status" value="paid">{{ ui.icon('check') }}Marquer payée</button>{% if invoice.paid is null %}<button class="admin-copy" type="submit" name="status" value="unpaid">Marquer non payée</button>{% endif %}{% endif %}
+                {% if canRemind %}<a class="admin-copy" href="#relancer" data-dialog-open="relancer">{{ ui.icon('bell') }}Relancer</a>{% endif %}
+            </form>
+            {% endif %}
+            {% if invoice.quote and canRemind and invoice.sentAt %}<a class="admin-copy" href="#relancer" data-dialog-open="relancer">{{ ui.icon('bell') }}Relancer le client</a>{% endif %}
+        </section>
+
+        {% if progress and invoice.complete %}
+        <section class="admin-card billing" id="facturer" data-controller="billing" data-billing-total-value="{{ progress.total }}" data-billing-billed-value="{{ progress.billed }}">
+            <h2>{{ progress.closed ? 'Devis facturé' : 'Transformer en facture' }}</h2>
+            <div class="billing-bar" aria-hidden="true"><span class="is-billed" style="width: {{ progress.share|round(2) }}%"></span><span class="is-next" data-billing-target="next"></span></div>
+            <p class="billing-legend"><span>{{ m.euro(progress.billed, 2) }} facturés</span><span>{{ m.euro(progress.remaining, 2) }} restants</span></p>
+            {% if progress.invoices %}<ul class="doc-links">{% for item in progress.invoices %}<li><a href="{{ path('admin_invoice_show', {id: item.id}) }}"><span>{{ item.stage == 'deposit' ? 'Acompte' : (item.deductions ? 'Solde' : 'Facture') }}<small>{{ item.number }}</small></span><b>{{ m.euro(item.total, 2) }}</b>{{ m.state(item) }}</a></li>{% endfor %}</ul>{% endif %}
+            {% if not progress.closed and progress.remaining > 0 %}
+            <form method="post" action="{{ path('admin_invoice_bill', {id: invoice.id}) }}" data-swap data-billing-target="form" data-action="input->billing#update">
+                <input type="hidden" name="_token" value="{{ csrf_token('invoice_bill_' ~ invoice.id) }}"><input type="hidden" name="creationToken" value="{{ depositToken }}">
+                <fieldset class="choice"><legend class="sr-only">Que facturer ?</legend>
+                    <label><input type="radio" name="mode" value="balance" checked><span>{{ progress.invoices ? 'Le solde' : 'La totalité' }}</span></label>
+                    <label><input type="radio" name="mode" value="deposit"><span>Un acompte</span></label>
+                </fieldset>
+                <div class="deposit" data-billing-target="deposit" hidden>
+                    <div class="deposit-shares" role="group" aria-label="Part du devis">{% for share in [20, 30, 40, 50] %}<button type="button" data-action="billing#share" data-billing-share-param="{{ share }}">{{ share }} %</button>{% endfor %}</div>
+                    <div class="invoice-field"><label for="deposit-amount">Montant de l’acompte (€)</label><input id="deposit-amount" name="amount" inputmode="decimal" autocomplete="off" value="{{ min(progress.total * 0.3, progress.remaining / 2)|number_format(2, ',', '') }}" data-billing-target="amount"></div>
+                </div>
+                <button class="button button-dark" type="submit">Créer la facture de <span data-billing-target="label">{{ m.euro(progress.remaining, 2) }}</span></button>
+            </form>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        {% if invoice.source %}
+        <section class="admin-card"><h2>Depuis le devis</h2><ul class="doc-links">
+            <li><a href="{{ path('admin_invoice_show', {id: invoice.source.id}) }}"><span>Devis<small>{{ invoice.source.number }}</small></span><b>{{ m.euro(invoice.source.total, 2) }}</b>{{ m.state(invoice.source) }}</a></li>
+            {% for item in siblings|filter(s => s.id != invoice.id) %}<li><a href="{{ path('admin_invoice_show', {id: item.id}) }}"><span>{{ item.stage == 'deposit' ? 'Acompte' : 'Solde' }}<small>{{ item.number }}</small></span><b>{{ m.euro(item.total, 2) }}</b>{{ m.state(item) }}</a></li>{% endfor %}
+        </ul></section>
+        {% endif %}
+
+        {% if invoice.recurrence %}
+        <section class="admin-card recurring"><h2>{{ ui.icon('repeat') }}{{ recurrences[invoice.recurrence].label }}</h2><p>Prochaine facture prévue le <strong>{{ invoice.nextIssueOn|date('d/m/Y') }}</strong>. Elle reprendra ces prestations sur la période suivante.</p>
+            <form method="post" action="{{ path('admin_invoice_next', {id: invoice.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('invoice_next_' ~ invoice.id) }}"><button class="button button-outline" type="submit">Émettre maintenant</button></form></section>
+        {% endif %}
+
+        <section class="admin-card"><h2>Suivi</h2>
+            <ol class="timeline">
+                <li class="is-done"><strong>Créé{{ invoice.quote ? '' : 'e' }}</strong><time>{{ invoice.createdAt|date('d/m/Y à H:i', 'Europe/Paris') }}</time></li>
+                <li class="{{ invoice.sentAt ? 'is-done' }}"><strong>{{ invoice.sentAt ? 'Envoyé' ~ (invoice.quote ? '' : 'e') : 'Pas encore envoyé' ~ (invoice.quote ? '' : 'e') }}</strong>{% if invoice.sentAt %}<time>{{ invoice.sentAt|date('d/m/Y à H:i', 'Europe/Paris') }}</time>{% elseif invoice.complete %}<form method="post" action="{{ path('admin_invoice_track', {id: invoice.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('invoice_track_' ~ invoice.id) }}"><button class="link-button" type="submit" name="event" value="sent">Je l’ai transmis{{ invoice.quote ? '' : 'e' }} autrement</button></form>{% endif %}</li>
+                {% if invoice.viewedAt %}<li class="is-done"><strong>Consulté{{ invoice.quote ? '' : 'e' }} par le client</strong><time>{{ invoice.viewedAt|date('d/m/Y à H:i', 'Europe/Paris') }}</time></li>{% endif %}
+                {% if invoice.reminders %}<li class="is-done"><strong>{{ invoice.reminders }} relance{{ m.s(invoice.reminders) }}</strong><time>dernière le {{ invoice.remindedAt|date('d/m/Y', 'Europe/Paris') }}</time></li>{% endif %}
+                {% if invoice.quote and invoice.answeredAt %}<li class="is-done"><strong>{{ invoice.quoteStatus == 'accepted' ? 'Accepté' : 'Refusé' }}</strong><time>{{ invoice.answeredAt|date('d/m/Y à H:i', 'Europe/Paris') }}</time></li>{% endif %}
+                {% if invoice.paid %}<li class="is-done"><strong>Payée</strong><time>{{ invoice.paidAt ? invoice.paidAt|date('d/m/Y') : 'date non renseignée' }}</time></li>{% endif %}
+            </ol>
+        </section>
+
+        {% if invoice.complete %}
+        <section class="admin-card" data-controller="copy"><h2>Lien pour le client</h2><p class="invoice-hint">{{ invoice.quote ? 'Il consulte le devis, télécharge le PDF et peut l’accepter en ligne.' : 'Il consulte la facture et télécharge le PDF.' }}</p>
+            <a class="project-link" href="{{ link }}" target="_blank" rel="noopener"><span data-copy-target="text">{{ link }}</span>{{ ui.icon('arrow-up-right') }}</a>
+            <button class="admin-copy" type="button" data-action="copy#copy">{{ ui.icon('copy') }}<span data-copy-target="status" aria-live="polite">Copier le lien</span></button></section>
+        {% endif %}
+
+        <section class="admin-card"><h2>Note interne</h2><form method="post" action="{{ path('admin_invoice_track', {id: invoice.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('invoice_track_' ~ invoice.id) }}"><div class="invoice-field"><label class="sr-only" for="doc-note">Note interne</label><textarea id="doc-note" name="note" rows="3" maxlength="5000" placeholder="Visible par vous seul">{{ invoice.note }}</textarea></div><button class="admin-copy" type="submit" name="event" value="note">Enregistrer la note</button></form></section>
+
+        {% if invoice.complete %}<section class="doc-more"><a class="admin-copy" href="{{ path('admin_invoice_new', {copie: invoice.id, type: invoice.type}) }}">{{ ui.icon('copy') }}Dupliquer</a>{% if not invoice.quote %}<a class="admin-copy" href="{{ path('admin_invoice_new', {copie: invoice.id, type: 'quote'}) }}">{{ ui.icon('file') }}Refaire un devis</a>{% endif %}</section>{% endif %}
+    </aside>
+</div>
+
+{% if drafts %}
+{% for key, draft in {envoyer: drafts.send, relancer: drafts.reminder} %}
+<dialog class="admin-dialog" id="{{ key }}" data-controller="dialog" data-dialog-target="dialog" data-action="click->dialog#backdrop" data-dialog-anchor-value="{{ key }}" aria-labelledby="{{ key }}-title"><div class="admin-dialog-body">
+    <div class="admin-dialog-head"><div><h2 id="{{ key }}-title">{{ key == 'envoyer' ? 'Envoyer ' ~ invoice.number : 'Relancer pour ' ~ invoice.number }}</h2><p>Le PDF est joint et le message contient un bouton vers le document en ligne.</p></div><button class="admin-menu-toggle" type="button" data-action="dialog#close">{{ ui.icon('close') }}<span class="sr-only">Fermer</span></button></div>
+    {% if not mailReady %}<p class="invoice-errors">La messagerie du site n’est pas configurée sur ce serveur : l’envoi est désactivé. Copiez le lien pour le client et transmettez-le avec votre messagerie habituelle.</p>{% endif %}
+    <form method="post" action="{{ path('admin_invoice_send', {id: invoice.id}) }}" data-swap class="mail-form"><input type="hidden" name="_token" value="{{ csrf_token('invoice_send_' ~ invoice.id) }}"><input type="hidden" name="kind" value="{{ key == 'envoyer' ? 'send' : 'reminder' }}">
+        <div class="invoice-field"><label for="{{ key }}-to">Destinataire</label><input id="{{ key }}-to" name="to" type="email" value="{{ draft.to }}" maxlength="180" required placeholder="client@exemple.fr">{% if not draft.to and invoice.client %}<p class="invoice-hint">Ajoutez l’e-mail dans la <a class="text-link" href="{{ path('admin_client_edit', {id: invoice.client.id}) }}">fiche client</a> pour ne plus avoir à le saisir.</p>{% endif %}</div>
+        <div class="invoice-field"><label for="{{ key }}-subject">Objet</label><input id="{{ key }}-subject" name="subject" value="{{ draft.subject }}" maxlength="200" required></div>
+        <div class="invoice-field"><label for="{{ key }}-message">Message</label><textarea id="{{ key }}-message" name="message" rows="11" maxlength="5000" required>{{ draft.message }}</textarea></div>
+        <label class="invoice-checkbox"><input type="checkbox" name="copy" value="1" checked>M’envoyer une copie</label>
+        <div class="invoice-actions"><button class="button button-dark" type="submit"{{ mailReady ? '' : ' disabled' }}>{{ ui.icon('send') }}{{ key == 'envoyer' ? 'Envoyer' : 'Envoyer la relance' }}</button>
+        </div>
+    </form>
+    {% if key == 'relancer' %}<form class="mail-alt" method="post" action="{{ path('admin_invoice_track', {id: invoice.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('invoice_track_' ~ invoice.id) }}"><button class="link-button" type="submit" name="event" value="reminded">J’ai relancé par téléphone ou autrement</button></form>{% endif %}
+</div></dialog>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% import 'admin/_m.html.twig' as m %}
+{% block title %}Visiteurs{% endblock %}
+{% macro bars(rows, empty, wide = false) %}
+    {% if rows is empty %}<p class="admin-muted">{{ empty }}</p>{% else %}
+    <ol class="bars">{% for row in rows %}<li><div><span>{{ row.label }}</span><b>{{ row.visitors|number_format(0, ',', ' ') }}</b></div><div class="admin-meter"><span style="width: {{ row.share|round(1) }}%"></span></div></li>{% endfor %}</ol>{% endif %}
+{% endmacro %}
+{% block content %}
+{% import _self as v %}
+<div class="admin-heading"><div><h1>Visiteurs</h1><p>Qui vient, d’où, et ce qui mène à une demande. Vos propres visites ne sont pas comptées.</p></div>
+    <nav class="admin-segmented" aria-label="Période">{% for key, label in periods %}<a href="{{ path('admin_visitors', {jours: key}) }}" data-swap{% if key == days %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav></div>
+{% if not hasData %}
+<div class="admin-empty">{{ ui.icon('eye') }}<h2>La mesure vient de démarrer.</h2><p>Les premières visites apparaîtront ici dès que quelqu’un ouvrira le site. Pour tester, ouvrez-le dans une fenêtre privée : connecté au backoffice, vous n’êtes pas compté.</p></div>
+{% else %}
+{% include 'admin/_live.html.twig' %}
+<div class="tiles tiles-row">
+    <article><span>Visiteurs</span><strong>{{ overview.visitors|number_format(0, ',', ' ') }}</strong><p>{{ m.trend(overview.growth.visitors) }} <span>{{ overview.hasPrevious ? 'sur la période d’avant' : 'première période mesurée' }}</span></p></article>
+    <article><span>Pages vues</span><strong>{{ overview.views|number_format(0, ',', ' ') }}</strong><p>{{ m.trend(overview.growth.views) }} <span>{{ overview.visitors ? (overview.views / overview.visitors)|number_format(1, ',') ~ ' par visiteur' : 'aucune visite' }}</span></p></article>
+    <article><span>Temps de lecture</span><strong>{{ overview.duration|duration_fr }}</strong><p>{{ m.trend(overview.growth.duration) }} <span>par visiteur</span></p></article>
+    <article><span>Prises de contact</span><strong>{{ overview.leads }}</strong><p>{{ m.trend(overview.growth.leads) }} <span>{{ overview.rate|number_format(1, ',') }} % des visiteurs</span></p></article>
+</div>
+<section class="admin-card admin-chart" data-controller="visits-chart" data-visits-chart-series-value="{{ series|json_encode }}">
+    <div class="admin-section-title"><h2>{{ days > 90 ? 'Visiteurs par semaine' : 'Visiteurs par jour' }}</h2><ul class="chart-legend"><li><i class="chart-key chart-key-now"></i>Cette période</li><li><i class="chart-key chart-key-before"></i>Période d’avant</li></ul></div>
+    <div class="chart-wrap"><div class="chart-canvas" data-visits-chart-target="canvas"></div><div class="chart-tooltip" data-visits-chart-target="tooltip" hidden></div></div>
+    <details class="chart-table"><summary>Voir les chiffres</summary><div class="admin-table-wrap"><table class="admin-table admin-table-compact"><thead><tr><th>Date</th><th>Visiteurs</th><th>Pages vues</th><th>Période d’avant</th></tr></thead><tbody>{% for row in series|reverse %}<tr><td>{{ row.label }}</td><td>{{ row.visitors }}</td><td>{{ row.views }}</td><td>{{ row.previous }}</td></tr>{% endfor %}</tbody></table></div></details>
+</section>
+<div class="admin-columns admin-columns-half">
+    <section class="admin-card"><h2 class="admin-card-title">Du premier clic au contact</h2>
+        {% set arrived = funnel[0].count %}
+        <ol class="funnel">{% for step in funnel %}{% set share = arrived ? step.count / arrived * 100 : 0 %}<li><div><span>{{ step.label }}</span><b>{{ step.count|number_format(0, ',', ' ') }}</b></div><div class="funnel-bar"><span style="width: {{ share|round(1) }}%"></span></div>{% if not loop.first %}<small>{{ share|number_format(share < 10 ? 1 : 0, ',') }} % des visiteurs</small>{% endif %}</li>{% endfor %}</ol></section>
+    <section class="admin-card"><h2 class="admin-card-title">Ce qu’ils ont fait</h2>
+        <ul class="actions-grid">{% set icons = {contact_open: 'edit', request_sent: 'send', booking: 'calendar', whatsapp: 'whatsapp', phone: 'phone', email: 'mail'} %}{% for action in actions %}<li class="{{ action.count ? '' : 'is-zero' }}">{{ ui.icon(icons[action.key]) }}<strong>{{ action.count }}</strong><span>{{ action.label }}</span></li>{% endfor %}</ul></section>
+</div>
+<div class="admin-columns admin-columns-thirds">
+    <section class="admin-card"><h2 class="admin-card-title">D’où ils viennent</h2>{{ v.bars(channels, 'Aucune source sur cette période.') }}</section>
+    <section class="admin-card"><h2 class="admin-card-title">Sites d’origine</h2>{{ v.bars(referrers, 'Aucun autre site n’a amené de visiteur sur cette période.') }}
+        {% if campaigns %}<h3>Campagnes</h3>{{ v.bars(campaigns, '') }}{% endif %}</section>
+    <section class="admin-card"><h2 class="admin-card-title">Appareils</h2>
+        <ul class="devices">{% for row in devices %}<li>{{ ui.icon({desktop: 'laptop', mobile: 'mobile', tablet: 'tablet'}[row.key] ?? 'laptop') }}<strong>{{ row.share|number_format(0) }} %</strong><span>{{ row.label }}</span></li>{% endfor %}</ul>
+        <h3>Navigateurs</h3>{{ v.bars(browsers, 'Aucune visite.') }}
+        <h3>Langue du site</h3>{{ v.bars(locales, 'Aucune visite.') }}</section>
+</div>
+<div class="admin-columns admin-columns-wide">
+    <section><div class="admin-section-title"><h2>Pages les plus vues</h2></div>
+        <div class="admin-table-wrap"><table class="admin-table admin-table-compact"><thead><tr><th>Page</th><th>Visiteurs</th><th>Vues</th><th>Lecture</th></tr></thead><tbody>{% for page in pages %}<tr><td><a href="{{ page.path }}" target="_blank" rel="noopener">{{ page.path == '/' ? 'Accueil' : page.path }}</a></td><td>{{ page.visitors }}</td><td>{{ page.views }}</td><td>{{ page.seconds ? page.seconds|duration_fr : '—' }}</td></tr>{% endfor %}</tbody></table></div></section>
+    <div class="doc-rail">
+        <section class="admin-card"><h2 class="admin-card-title">Quand ils visitent</h2>
+            <div class="heat" role="img" aria-label="{{ rhythm.best ? 'Moment le plus actif : ' ~ rhythm.best : 'Aucune visite' }}">{% for row in rhythm.rows %}<span>{{ row.label }}</span>{% for cell in row.cells %}<i style="--v: {{ rhythm.max ? (cell / rhythm.max)|round(2) : 0 }}" title="{{ row.label }} de {{ loop.index0 * 2 }} h à {{ loop.index0 * 2 + 2 }} h : {{ cell }} page{{ cell > 1 ? 's vues' : ' vue' }}"></i>{% endfor %}{% endfor %}<span></span>{% for hour in [0, 6, 12, 18] %}<em>{{ hour }} h</em>{% endfor %}</div>
+            {% if rhythm.best %}<p class="admin-insight">{{ ui.icon('clock') }}<span>Moment le plus actif : <strong>{{ rhythm.best }}</strong>.</span></p>{% endif %}</section>
+        <section class="admin-card"><h2 class="admin-card-title">Maquettes consultées</h2>
+            {% if projectVisits is empty %}<p class="admin-muted">Aucun client n’a ouvert de maquette pour le moment.</p>{% else %}<ul class="doc-links">{% for visit in projectVisits %}<li><a href="{{ path('admin_project_index', {q: visit.project.name}) }}"><span>{{ visit.project.name }}<small>{{ visit.device }}</small></span><b>{{ visit.lastVisitAt|date('d/m H:i', 'Europe/Paris') }}</b></a></li>{% endfor %}</ul>{% endif %}</section>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

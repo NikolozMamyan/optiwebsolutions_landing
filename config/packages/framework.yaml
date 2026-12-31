@@ -17,6 +17,14 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '15 minutes'
+        measure:
+            policy: fixed_window
+            limit: 300
+            interval: '10 minutes'
+        document_answer:
+            policy: fixed_window
+            limit: 10
+            interval: '15 minutes'
 
     #esi: true
     #fragments: true

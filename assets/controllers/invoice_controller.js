@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static targets = ['items', 'item', 'template', 'gross', 'discounts', 'total', 'type', 'status', 'paymentField'];
-    static values = { nextIndex: Number };
+    static targets = ['items', 'item', 'template', 'gross', 'discounts', 'total', 'type', 'status', 'paymentField', 'paidField', 'recurrenceField', 'dueLabel'];
+    static values = { nextIndex: Number, deducted: Number };
 
     connect() {
         this.calculate();
@@ -27,11 +27,40 @@ export default class extends Controller {
         if (!this.hasTypeTarget) return;
         const quote = this.typeTarget.value === 'quote';
         this.paymentFieldTarget.hidden = quote;
-        if (quote) this.statusTarget.value = 'unpaid';
+        this.recurrenceFieldTarget.hidden = quote;
+        this.dueLabelTarget.textContent = quote ? 'Valable jusqu’au' : 'À régler avant le';
+        if (quote) {
+            this.statusTarget.value = 'unpaid';
+            this.recurrenceFieldTarget.querySelector('select').value = '';
+        }
+        this.changeStatus();
         const subtitle = this.element.querySelector('[name="texts[subtitle]"]');
         if (['Document de facturation', 'Proposition commerciale'].includes(subtitle.value)) {
             subtitle.value = quote ? 'Proposition commerciale' : 'Document de facturation';
         }
+    }
+
+    changeStatus() {
+        this.paidFieldTarget.hidden = this.statusTarget.value !== 'paid';
+        if (this.paidFieldTarget.hidden) this.paidFieldTarget.querySelector('input').value = '';
+    }
+
+    /** Reprend une prestation du catalogue, dans la première ligne encore vide ou dans une nouvelle. */
+    pick({ currentTarget }) {
+        if (!currentTarget.value) return;
+        const chosen = JSON.parse(currentTarget.value);
+        currentTarget.value = '';
+        const count = this.itemTargets.length;
+        if (!this.itemTargets.some(item => !item.querySelector('textarea').value.trim())) {
+            this.add();
+            if (this.itemTargets.length === count) return;
+        }
+        const line = this.itemTargets.find(item => !item.querySelector('textarea').value.trim());
+        line.querySelector('textarea').value = chosen.description;
+        line.querySelector('[data-line-value="price"]').value = chosen.price;
+        line.querySelector('[type="checkbox"]').checked = chosen.showDetails;
+        line.querySelector('[data-line-value="quantity"]').focus();
+        this.calculate();
     }
 
     calculate() {
@@ -55,10 +84,11 @@ export default class extends Controller {
         });
         this.grossTarget.textContent = this.currency(gross);
         this.discountsTarget.textContent = `− ${this.currency(discounts)}`;
-        this.totalTarget.textContent = this.currency(gross - discounts);
+        this.totalTarget.textContent = this.currency(gross - discounts - BigInt(Math.round(this.deductedValue * 100)));
     }
 
     currency(cents) {
+        if (cents < 0n) return `− ${this.currency(-cents)}`;
         const whole = (cents / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
         return `${whole},${(cents % 100n).toString().padStart(2, '0')} €`;
     }

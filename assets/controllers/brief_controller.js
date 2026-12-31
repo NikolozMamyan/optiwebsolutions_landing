@@ -90,6 +90,7 @@ export default class extends Controller {
     }
 
     finish() {
+        window.dispatchEvent(new CustomEvent('site:action', { detail: 'request_sent' }));
         this.formTarget.hidden = true;
         this.doneTarget.hidden = false;
         this.doneTarget.querySelector('h2').focus({ preventScroll: true });

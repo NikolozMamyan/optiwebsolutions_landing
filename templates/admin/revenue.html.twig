@@ -1,11 +1,9 @@
 {% extends 'admin/base.html.twig' %}
 {% import '_ui.html.twig' as ui %}
+{% import 'admin/_m.html.twig' as m %}
 {% block title %}Chiffre d’affaires{% endblock %}
-{% macro euro(value) %}{{ value|number_format(0, ',', ' ') }} €{% endmacro %}
-{% macro trend(value) %}{% if value is not null %}<span class="admin-trend {{ value >= 0 ? 'is-up' : 'is-down' }}">{{ value >= 0 ? '▲' : '▼' }} {{ value|abs|number_format(1, ',', ' ') }} %</span>{% endif %}{% endmacro %}
 {% block content %}
-{% import _self as m %}
-<div class="admin-heading"><div><p class="eyebrow">Factures et devis, montants HT</p><h1>Chiffre d’affaires</h1><p>Calculé à partir de la date d’émission de vos documents complets.</p></div></div>
+<div class="admin-heading"><div><h1>Chiffre d’affaires</h1><p>Calculé selon la date d’émission de vos documents complets.</p></div></div>
 
 <form class="admin-toolbar" method="get" action="{{ path('admin_revenue') }}">
     <div class="admin-segmented" role="group" aria-label="Période">
@@ -48,8 +46,15 @@
             {% if summary.clients is empty %}<p class="admin-muted">Aucune facture sur cette année.</p>{% else %}
             <ol class="admin-ranking">{% for client in summary.clients %}<li><div><span>{{ client.name }}</span><b>{{ m.euro(client.total) }}</b></div><div class="admin-meter"><span style="width: {{ client.share|round(1) }}%"></span></div><small>{{ client.share|number_format(0) }} % du facturé</small></li>{% endfor %}</ol>
             {% endif %}
-            {% if summary.best %}<p class="admin-insight">{{ ui.icon('sparkles') }} Meilleur mois : <strong>{{ summary.best.label }}</strong> avec {{ m.euro(summary.best.invoiced) }}.</p>{% endif %}
-            <p class="admin-insight">{{ ui.icon('mail') }} Devis émis en {{ year }} : <strong>{{ m.euro(summary.quotes) }}</strong>.</p>
+            {% if summary.best %}<p class="admin-insight">{{ ui.icon('sparkles') }}<span>Meilleur mois : <strong>{{ summary.best.label }}</strong> avec {{ m.euro(summary.best.invoiced) }}.</span></p>{% endif %}
+            <p class="admin-insight">{{ ui.icon('file') }}<span>Devis émis en {{ year }} : <strong>{{ m.euro(summary.quotes) }}</strong>.</span></p>
+        </div>
+        <div class="admin-section-title receipts-title"><h2>Encaissements {{ year }}</h2></div>
+        <div class="admin-card">
+            {% set top = max(receipts.quarters) %}
+            <ol class="quarters">{% for index, amount in receipts.quarters %}<li><i style="height: {{ top > 0 ? (amount / top * 100)|round(1) : 0 }}%"></i><b>{{ m.euro(amount) }}</b><span>T{{ index }}</span></li>{% endfor %}</ol>
+            <p class="admin-insight">{{ ui.icon('euro') }}<span>Reçu dans l’année, selon la date de paiement : <strong>{{ m.euro(receipts.total, 2) }}</strong>.{% if receipts.undated %} {{ receipts.undated }} facture{{ receipts.undated > 1 ? 's payées n’ont' : ' payée n’a' }} pas de date de paiement : ajoutez-la en la modifiant.{% endif %}</span></p>
+            <a class="admin-copy" href="{{ path('admin_revenue_receipts', {annee: year}) }}">{{ ui.icon('download') }}Registre des recettes {{ year }} (CSV)</a>
         </div>
     </aside>
 </div>

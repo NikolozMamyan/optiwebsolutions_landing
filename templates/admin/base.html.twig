@@ -1,12 +1,24 @@
 {% import '_ui.html.twig' as ui %}
 {% set route = app.request.attributes.get('_route') %}
 {% set nav = [
-    {route: 'admin_dashboard', match: 'admin_dashboard', label: 'Tableau de bord', icon: 'sparkles'},
-    {route: 'admin_revenue', match: 'admin_revenue', label: 'Chiffre d’affaires', icon: 'chart'},
-    {route: 'admin_invoice_index', match: 'admin_invoice_', label: 'Factures et devis', icon: 'mail'},
-    {route: 'admin_client_index', match: 'admin_client_', label: 'Clients', icon: 'phone'},
-    {route: 'admin_project_index', match: 'admin_project_', label: 'Projets clients', icon: 'code'},
-    {route: 'admin_prospects', match: 'admin_prospects', label: 'Prospects', icon: 'messages'},
+    {label: 'Pilotage', items: [
+        {route: 'admin_dashboard', match: 'admin_dashboard', label: 'Tableau de bord', icon: 'home'},
+        {route: 'admin_visitors', match: 'admin_visitors', label: 'Visiteurs', icon: 'eye'},
+        {route: 'admin_revenue', match: 'admin_revenue', label: 'Chiffre d’affaires', icon: 'chart'},
+    ]},
+    {label: 'Activité', items: [
+        {route: 'admin_prospects', match: 'admin_prospect', label: 'Prospects', icon: 'messages'},
+        {route: 'admin_client_index', match: 'admin_client_', label: 'Clients', icon: 'users'},
+        {route: 'admin_invoice_index', match: 'admin_invoice_', label: 'Devis et factures', icon: 'receipt'},
+        {route: 'admin_project_index', match: 'admin_project_', label: 'Projets clients', icon: 'code'},
+    ]},
+] %}
+{% set shortcuts = [
+    {icon: 'receipt', title: 'Nouvelle facture', url: path('admin_invoice_new')},
+    {icon: 'file', title: 'Nouveau devis', url: path('admin_invoice_new', {type: 'quote'})},
+    {icon: 'users', title: 'Nouveau client', url: path('admin_client_new')},
+    {icon: 'messages', title: 'Nouveau prospect', url: path('admin_prospects') ~ '#nouveau'},
+    {icon: 'code', title: 'Nouveau projet', url: path('admin_project_new')},
 ] %}
 <!DOCTYPE html>
 <html lang="fr">
@@ -19,24 +31,49 @@
 </head>
 <body class="admin-page">
 {% if is_granted('ROLE_ADMIN') %}
-<div class="admin-shell" data-controller="sidebar" data-action="keydown.esc@window->sidebar#close">
-    <header class="admin-topbar"><a class="brand" href="{{ path('admin_dashboard') }}">{% include 'partials/_brand.html.twig' %}</a><button class="admin-menu-toggle" type="button" data-action="sidebar#toggle" aria-controls="admin-sidebar" aria-expanded="false" data-sidebar-target="toggle">{{ ui.icon('menu') }}<span class="sr-only">Ouvrir le menu</span></button></header>
+{% set badges = admin_badges() %}
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<div class="admin-shell" data-controller="sidebar swap" data-action="keydown.esc@window->sidebar#close submit->swap#submit click->swap#follow input->swap#filter popstate@window->swap#restore">
     <aside class="admin-sidebar" id="admin-sidebar" data-sidebar-target="panel">
         <div class="admin-sidebar-head"><a class="brand" href="{{ path('admin_dashboard') }}">{% include 'partials/_brand.html.twig' %}</a><button class="admin-menu-close" type="button" data-action="sidebar#close">{{ ui.icon('close') }}<span class="sr-only">Fermer le menu</span></button></div>
-        <span class="admin-badge">Backoffice</span>
-        <nav class="admin-nav" aria-label="Administration">
-            {% for item in nav %}
-                <a href="{{ path(item.route) }}"{% if route starts with item.match %} aria-current="page"{% endif %}>{{ ui.icon(item.icon) }}<span>{{ item.label }}</span></a>
+        <nav class="admin-nav" aria-label="Administration" data-swap-target="nav">
+            {% for group in nav %}
+            <div class="admin-nav-group"><p>{{ group.label }}</p>
+                {% for item in group.items %}
+                <a href="{{ path(item.route) }}"{% if route starts with item.match %} aria-current="page"{% endif %}>{{ ui.icon(item.icon) }}<span>{{ item.label }}</span>{% if badges[item.route] ?? 0 %}<b class="admin-nav-badge{{ item.route == 'admin_invoice_index' ? ' is-late' : '' }}">{{ badges[item.route] }}<span class="sr-only"> {{ item.route == 'admin_invoice_index' ? 'en retard' : 'à traiter' }}</span></b>{% endif %}</a>
+                {% endfor %}
+            </div>
             {% endfor %}
         </nav>
         <div class="admin-sidebar-foot">
             <a class="admin-nav-link" href="{{ path('app_home', {'_locale': 'fr'}) }}" target="_blank" rel="noopener">{{ ui.icon('globe') }}<span>Voir le site</span></a>
+            <form method="post" action="{{ path('admin_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="admin-nav-link" type="submit">{{ ui.icon('logout') }}<span>Déconnexion</span></button></form>
             <p class="admin-user" title="{{ app.user.email }}">{{ app.user.email }}</p>
-            <form method="post" action="{{ path('admin_logout') }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}"><button class="admin-nav-link" type="submit">{{ ui.icon('arrow-up-right') }}<span>Déconnexion</span></button></form>
         </div>
     </aside>
     <div class="admin-backdrop" data-action="click->sidebar#close"></div>
-    <main class="admin-main">{% block content %}{% endblock %}</main>
+    <div class="admin-stage">
+        <header class="admin-topbar" data-controller="theme" data-theme-light-label-value="Activer le thème clair" data-theme-dark-label-value="Activer le thème sombre">
+            <button class="admin-menu-toggle admin-burger" type="button" data-action="sidebar#toggle" aria-controls="admin-sidebar" aria-expanded="false" data-sidebar-target="toggle">{{ ui.icon('menu') }}<span class="sr-only">Ouvrir le menu</span></button>
+            <div class="admin-search" data-controller="palette" data-palette-url-value="{{ path('admin_search') }}" data-palette-icons-value="{{ asset('icons/ui.svg') }}" data-action="keydown@window->palette#shortcut">
+                <button class="admin-search-open" type="button" data-action="palette#open">{{ ui.icon('search') }}<span>Rechercher un client, une facture…</span><kbd>Ctrl K</kbd></button>
+                <dialog class="palette" data-palette-target="dialog" data-action="click->palette#backdrop close->palette#closed" aria-label="Rechercher et agir">
+                    <div class="palette-field">{{ ui.icon('search') }}<input type="search" data-palette-target="input" data-action="input->palette#search keydown->palette#keydown" placeholder="Client, numéro, prospect, projet…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-label="Rechercher"></div>
+                    <div class="palette-list" id="palette-list" role="listbox" data-palette-target="list" aria-label="Résultats"></div>
+                    <template data-palette-target="shortcuts">{{ shortcuts|merge(nav|map(g => g.items)|reduce((all, items) => all|merge(items), [])|map(i => {icon: i.icon, title: i.label, url: path(i.route)}))|json_encode }}</template>
+                </dialog>
+            </div>
+            <button class="admin-menu-toggle theme-toggle" type="button" aria-label="Changer de thème" aria-pressed="false" data-theme-target="toggle" data-action="theme#toggle">{{ ui.icon('moon', 'theme-moon') }}{{ ui.icon('sun', 'theme-sun') }}</button>
+            <details class="admin-create" data-controller="menu" data-action="click@window->menu#outside keydown.esc->menu#close">
+                <summary class="button button-dark">{{ ui.icon('plus') }}<span>Créer</span></summary>
+                <div class="admin-create-list">{% for item in shortcuts %}<a href="{{ item.url }}">{{ ui.icon(item.icon) }}{{ item.title }}</a>{% endfor %}</div>
+            </details>
+        </header>
+        <main class="admin-main" id="contenu" tabindex="-1" data-swap-target="main">{% block content %}{% endblock %}</main>
+    </div>
+    <div class="toasts" data-swap-target="toasts" aria-live="polite">
+        {% for type, messages in app.flashes(['success', 'error']) %}{% for message in messages %}<p class="toast is-{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}" data-controller="toast" data-action="click->toast#dismiss">{{ ui.icon(type == 'error' ? 'close' : 'check') }}<span>{{ message }}</span></p>{% endfor %}{% endfor %}
+    </div>
 </div>
 {% else %}
     <header class="admin-header container"><a class="brand" href="{{ path('app_home', {'_locale': 'fr'}) }}">{% include 'partials/_brand.html.twig' %}</a><span class="admin-badge">Backoffice</span></header>

@@ -44,6 +44,12 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
             $response->headers->set('Cache-Control', 'private, no-store');
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
+        // Le lien d'un document vaut autorisation de lecture : il ne doit ni être indexé, ni fuiter vers un autre site.
+        if (str_starts_with($request->getPathInfo(), '/document/')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            $response->headers->set('Referrer-Policy', 'same-origin');
+        }
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }

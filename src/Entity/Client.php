@@ -27,6 +27,16 @@ class Client
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $lastName = null;
 
+    #[ORM\Column(length: 180, nullable: true)]
+    private ?string $email = null;
+
+    #[ORM\Column(length: 40, nullable: true)]
+    private ?string $phone = null;
+
+    /** Note interne, jamais imprimée. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $note = null;
+
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
@@ -39,7 +49,7 @@ class Client
         $this->update($data);
     }
 
-    /** @param array{company: string, address: string, vatNumber: string, firstName: string, lastName: string} $data */
+    /** @param array{company: string, address: string, vatNumber: string, firstName: string, lastName: string, email: string, phone: string, note: string} $data */
     public function update(array $data): void
     {
         $this->company = $data['company'];
@@ -47,6 +57,9 @@ class Client
         $this->vatNumber = $data['vatNumber'] ?: null;
         $this->firstName = $data['firstName'] ?: null;
         $this->lastName = $data['lastName'] ?: null;
+        $this->email = $data['email'] ?: null;
+        $this->phone = $data['phone'] ?: null;
+        $this->note = $data['note'] ?: null;
         $this->updatedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
@@ -56,6 +69,9 @@ class Client
     public function getVatNumber(): ?string { return $this->vatNumber; }
     public function getFirstName(): ?string { return $this->firstName; }
     public function getLastName(): ?string { return $this->lastName; }
+    public function getEmail(): ?string { return $this->email; }
+    public function getPhone(): ?string { return $this->phone; }
+    public function getNote(): ?string { return $this->note; }
     public function getContactName(): ?string { return trim(($this->firstName ?? '').' '.($this->lastName ?? '')) ?: null; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
     public function getUpdatedAt(): \DateTimeImmutable { return $this->updatedAt; }
@@ -68,6 +84,6 @@ class Client
 
     public function toFormData(): array
     {
-        return ['company' => $this->company, 'address' => $this->address, 'vatNumber' => $this->vatNumber ?? '', 'firstName' => $this->firstName ?? '', 'lastName' => $this->lastName ?? ''];
+        return ['company' => $this->company, 'address' => $this->address, 'vatNumber' => $this->vatNumber ?? '', 'firstName' => $this->firstName ?? '', 'lastName' => $this->lastName ?? '', 'email' => $this->email ?? '', 'phone' => $this->phone ?? '', 'note' => $this->note ?? ''];
     }
 }

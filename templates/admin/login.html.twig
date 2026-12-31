@@ -3,7 +3,7 @@
 {% block title %}Connexion administrateur{% endblock %}
 {% block content %}
 <section class="admin-login">
-    <p class="eyebrow">Espace administrateur</p><h1>Heureux de<br><em>vous retrouver.</em></h1><p>Connectez-vous pour retrouver vos demandes de contact.</p>
+    <h1>Heureux de vous retrouver.</h1><p>Vos demandes, vos devis et vos factures vous attendent.</p>
     {% if error %}<p class="admin-alert" role="alert">Identifiants invalides ou connexion temporairement bloquée. Veuillez réessayer.</p>{% endif %}
     <form method="post" action="{{ path('admin_login') }}">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">

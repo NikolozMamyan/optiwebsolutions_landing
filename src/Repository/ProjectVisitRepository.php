@@ -10,7 +10,7 @@ use Doctrine\Persistence\ManagerRegistry;
 final class ProjectVisitRepository extends ServiceEntityRepository
 {
     /** Aperçus de lien (messageries, réseaux sociaux) et robots : ce ne sont pas des consultations du client. */
-    private const BOTS = '/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|linkedin|embedly|headless|lighthouse|curl|wget|python|java\/|go-http|okhttp|axios|node-fetch|scanner|proofpoint|mimecast|barracuda|googleimageproxy/i';
+    public const BOTS = '/bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|slack|skype|linkedin|embedly|headless|lighthouse|curl|wget|python|java\/|go-http|okhttp|axios|node-fetch|scanner|proofpoint|mimecast|barracuda|googleimageproxy/i';
 
     public function __construct(ManagerRegistry $registry)
     {
@@ -26,6 +26,13 @@ final class ProjectVisitRepository extends ServiceEntityRepository
              ON DUPLICATE KEY UPDATE visit_count = visit_count + 1, user_agent = VALUES(user_agent), admin = admin OR VALUES(admin), last_visit_at = VALUES(last_visit_at)',
             [$project->getId(), mb_substr($ip, 0, 45), mb_substr($userAgent, 0, 255), (int) $admin, $now, $now],
         );
+    }
+
+    /** @return ProjectVisit[] dernières consultations de maquettes, les vôtres exceptées */
+    public function latest(?string $ownIp, int $limit = 6): array
+    {
+        return $this->createQueryBuilder('v')->addSelect('p')->join('v.project', 'p')->where('v.admin = false AND v.ip <> :ip')->setParameter('ip', $ownIp ?? '')
+            ->orderBy('v.lastVisitAt', 'DESC')->setMaxResults($limit)->getQuery()->getResult();
     }
 
     /**

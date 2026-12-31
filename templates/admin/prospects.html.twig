@@ -1,7 +1,58 @@
 {% extends 'admin/base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% import 'admin/_m.html.twig' as m %}
 {% block title %}Prospects{% endblock %}
 {% block content %}
-<div class="admin-heading"><div><p class="eyebrow">Des échanges à poursuivre</p><h1>Vos prospects</h1><p>{{ total }} demande{{ total > 1 ? 's' : '' }} reçue{{ total > 1 ? 's' : '' }}</p></div></div>
-{% include 'admin/_prospects.html.twig' %}
-{% if pages > 1 %}<nav class="admin-pagination" aria-label="Pagination des prospects">{% if page > 1 %}<a class="button button-outline" href="{{ path('admin_prospects', {'page': page - 1}) }}">Précédent</a>{% endif %}<span>Page {{ page }} sur {{ pages }}</span>{% if page < pages %}<a class="button button-outline" href="{{ path('admin_prospects', {'page': page + 1}) }}">Suivant</a>{% endif %}</nav>{% endif %}
+{% set all = counts|reduce((sum, count) => sum + count, 0) %}
+<div class="admin-heading"><div><h1>Prospects</h1><p>Chaque demande avance d’une étape à l’autre, jusqu’au devis signé.</p></div><div class="invoice-actions">{% if all %}<a class="button button-outline" href="{{ path('admin_prospect_export') }}">{{ ui.icon('download') }}CSV</a>{% endif %}<a class="button button-dark" href="#nouveau" data-dialog-open="nouveau">Ajouter un prospect</a></div></div>
+<form class="invoice-filters" method="get" action="{{ path('admin_prospects') }}" data-swap="#results"><div class="invoice-field"><label for="prospect-search">Rechercher</label><input id="prospect-search" name="q" type="search" value="{{ q }}" maxlength="200" placeholder="Nom, e-mail, téléphone ou mot du message"></div><noscript><button class="button button-outline" type="submit">Filtrer</button></noscript></form>
+<div id="results">
+{% if not all %}<div class="admin-empty">{{ ui.icon('messages') }}<h2>Les prochaines conversations commencent ici.</h2><p>Les demandes envoyées depuis le site arrivent dans la première colonne. Vous pouvez aussi noter un appel ou une recommandation.</p></div>{% else %}
+<div class="board" data-controller="board">
+{% for status, label in statuses %}
+    <section class="board-column is-{{ status }}" data-board-target="column" data-status="{{ status }}" data-action="dragover->board#over dragleave->board#leave drop->board#drop" aria-labelledby="column-{{ status }}">
+        <h2 id="column-{{ status }}"><i></i>{{ label }}<b>{{ q ? board[status]|length : counts[status] }}</b></h2>
+        <div class="board-cards">
+        {% for prospect in board[status] %}
+            {% set today = 'now'|date('Y-m-d', 'Europe/Paris') %}
+            <article class="lead" draggable="true" data-controller="copy" data-id="{{ prospect.id }}" data-action="dragstart->board#start dragend->board#end">
+                <button class="lead-open" type="button" data-dialog-open="fiche-{{ prospect.id }}"><strong>{{ prospect.name }}</strong><span>{{ prospect.message ? prospect.message|replace({"\n": ' '})|slice(0, 88) ~ (prospect.message|length > 88 ? '…' : '') : prospect.email }}</span></button>
+                <footer><time datetime="{{ prospect.createdAt|date('c') }}">{{ prospect.createdAt|date('d/m/Y', 'Europe/Paris') }}</time>{% if prospect.followUpOn %}<span class="lead-follow{{ prospect.followUpOn|date('Y-m-d') <= today ? ' is-due' : '' }}">{{ ui.icon('calendar') }}{{ prospect.followUpOn|date('d/m') }}</span>{% endif %}{% if prospect.note %}<span title="Une note est enregistrée">{{ ui.icon('note') }}<span class="sr-only">Note enregistrée</span></span>{% endif %}{% if prospect.origin != 'site' %}<span>{{ prospect.originLabel }}</span>{% endif %}</footer>
+                <form method="post" action="{{ path('admin_prospect_update', {id: prospect.id}) }}" data-swap hidden><input type="hidden" name="_token" value="{{ csrf_token('prospect_' ~ prospect.id) }}"><input type="hidden" name="status" value="{{ prospect.status }}"></form>
+                <dialog class="admin-dialog sheet" id="fiche-{{ prospect.id }}" data-controller="dialog" data-dialog-target="dialog" data-action="click->dialog#backdrop"{% if opened == prospect.id %} data-dialog-open-value="true"{% endif %} aria-labelledby="fiche-{{ prospect.id }}-title"><div class="admin-dialog-body">
+                    <div class="admin-dialog-head"><div><h2 id="fiche-{{ prospect.id }}-title">{{ prospect.name }}</h2><p>{{ prospect.originLabel }}, le {{ prospect.createdAt|date('d/m/Y à H:i', 'Europe/Paris') }}</p></div><button class="admin-menu-toggle" type="button" data-action="dialog#close">{{ ui.icon('close') }}<span class="sr-only">Fermer</span></button></div>
+                    <div class="lead-actions">
+                        <a class="admin-copy" href="mailto:{{ prospect.email }}?subject={{ 'Votre projet'|url_encode }}&amp;body={{ ('Bonjour ' ~ prospect.firstName ~ ",\n\n")|url_encode }}">{{ ui.icon('mail') }}{{ prospect.email }}</a>
+                        {% if prospect.phone %}<a class="admin-copy" href="tel:{{ prospect.phone }}">{{ ui.icon('phone') }}{{ prospect.phone }}</a>{% endif %}
+                        <button class="admin-copy" type="button" data-action="copy#copy">{{ ui.icon('copy') }}<span data-copy-target="status" aria-live="polite">Copier la fiche</span></button>
+                    </div>
+                    <div class="prospect-message">{% if prospect.message %}<p>{{ prospect.message }}</p>{% else %}<span class="admin-muted">Aucun message</span>{% endif %}</div>
+                    <form method="post" action="{{ path('admin_prospect_update', {id: prospect.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('prospect_' ~ prospect.id) }}">
+                        <div class="invoice-grid"><div class="invoice-field"><label for="status-{{ prospect.id }}">Étape</label><select id="status-{{ prospect.id }}" name="status">{% for key, name in statuses %}<option value="{{ key }}"{{ key == status ? ' selected' : '' }}>{{ name }}</option>{% endfor %}</select></div>
+                        <div class="invoice-field"><label for="follow-{{ prospect.id }}">Me le rappeler le</label><input id="follow-{{ prospect.id }}" name="followUpOn" type="date" value="{{ prospect.followUpOn ? prospect.followUpOn|date('Y-m-d') : '' }}"></div>
+                        <div class="invoice-field invoice-full"><label for="note-{{ prospect.id }}">Note</label><textarea id="note-{{ prospect.id }}" name="note" rows="3" maxlength="5000" placeholder="Budget, délais, points à préciser…">{{ prospect.note }}</textarea></div></div>
+                        <div class="invoice-actions"><button class="button button-dark" type="submit">Enregistrer</button>
+                        {% if prospect.client %}<a class="button button-outline" href="{{ path('admin_client_show', {id: prospect.client.id}) }}">Fiche de {{ prospect.client.company }}</a>{% else %}<a class="button button-outline" href="{{ path('admin_client_new', {prospect: prospect.id}) }}">Créer le client et le devis</a>{% endif %}</div>
+                    </form>
+                    <pre class="sr-only" data-copy-target="text">{{ 'Prénom : ' ~ prospect.firstName ~ "\nNom : " ~ prospect.lastName ~ "\nE-mail : " ~ prospect.email ~ "\nTéléphone : " ~ (prospect.phone ?? 'Non renseigné') ~ "\nMessage :\n    " ~ ((prospect.message ?? 'Non renseigné')|replace({"\n": "\n    "})) ~ "\nReçu le : " ~ prospect.createdAt|date('d/m/Y H:i', 'Europe/Paris') }}</pre>
+                </div></dialog>
+            </article>
+        {% else %}<p class="board-empty">{{ q ? 'Aucun résultat' : 'Déposez une fiche ici' }}</p>{% endfor %}
+        </div>
+    </section>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+<dialog class="admin-dialog" id="nouveau" data-controller="dialog" data-dialog-target="dialog" data-dialog-anchor-value="nouveau" data-action="click->dialog#backdrop" aria-labelledby="nouveau-title"><div class="admin-dialog-body">
+    <div class="admin-dialog-head"><div><h2 id="nouveau-title">Ajouter un prospect</h2><p>Un appel, une recommandation, une rencontre : gardez-en la trace.</p></div><button class="admin-menu-toggle" type="button" data-action="dialog#close">{{ ui.icon('close') }}<span class="sr-only">Fermer</span></button></div>
+    <form method="post" action="{{ path('admin_prospect_new') }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('prospect_new') }}"><div class="invoice-grid">
+        <div class="invoice-field"><label for="new-first">Prénom</label><input id="new-first" name="firstName" maxlength="100" required></div>
+        <div class="invoice-field"><label for="new-last">Nom</label><input id="new-last" name="lastName" maxlength="100" required></div>
+        <div class="invoice-field"><label for="new-email">E-mail</label><input id="new-email" name="email" type="email" maxlength="180" required></div>
+        <div class="invoice-field"><label for="new-phone">Téléphone</label><input id="new-phone" name="phone" type="tel" maxlength="40"></div>
+        <div class="invoice-field invoice-full"><label for="new-origin">Origine</label><select id="new-origin" name="origin">{% for key, label in origins %}<option value="{{ key }}"{{ key == 'phone' ? ' selected' : '' }}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="invoice-field invoice-full"><label for="new-message">Son besoin</label><textarea id="new-message" name="message" rows="4" maxlength="5000"></textarea></div>
+    </div><div class="invoice-actions"><button class="button button-dark" type="submit">Ajouter</button></div></form>
+</div></dialog>
 {% endblock %}

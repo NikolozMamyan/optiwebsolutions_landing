@@ -1,0 +1,33 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_ui.html.twig' as ui %}
+{% import 'admin/_m.html.twig' as m %}
+{% block title %}{{ client.company }}{% endblock %}
+{% block content %}
+<div class="admin-heading"><div><a class="back" href="{{ path('admin_client_index') }}">Clients</a><h1>{{ client.company }}</h1><p>Client depuis le {{ client.createdAt|date('d/m/Y', 'Europe/Paris') }}</p></div>
+    <div class="invoice-actions"><a class="button button-outline" href="{{ path('admin_client_edit', {id: client.id}) }}">{{ ui.icon('edit') }}Modifier</a><a class="button button-outline" href="{{ path('admin_invoice_new', {client: client.id}) }}">Facture</a><a class="button button-dark" href="{{ path('admin_invoice_new', {client: client.id, type: 'quote'}) }}">Nouveau devis</a></div></div>
+<div class="tiles tiles-row">
+    <article><span>Facturé</span><strong>{{ m.euro(billed) }}</strong><p>{{ documents|filter(d => not d.quote)|length }} facture{{ m.s(documents|filter(d => not d.quote)|length) }}, {{ documents|filter(d => d.quote)|length }} devis</p></article>
+    <article><span>Encaissé</span><strong>{{ m.euro(paid) }}</strong><p>{{ billed > 0 ? (paid / billed * 100)|number_format(0) ~ ' % du facturé' : 'Aucune facture' }}</p></article>
+    <article><span>À encaisser</span><strong>{{ m.euro(billed - paid) }}</strong><p>{% if late > 0 %}<span class="admin-trend is-down">{{ m.euro(late) }} en retard</span>{% else %}Aucun retard{% endif %}</p></article>
+    <article><span>Délai de paiement</span><strong>{{ delay is null ? '—' : delay ~ ' j' }}</strong><p>{{ delay is null ? 'Connu après un premier paiement daté' : 'en moyenne, de l’émission au paiement' }}</p></article>
+</div>
+<div class="admin-columns admin-columns-wide">
+    <section>
+        <div class="admin-section-title"><h2>Devis et factures</h2></div>
+        {% if documents is empty %}<div class="admin-empty admin-empty-small"><p>Aucun document pour ce client.</p><a class="text-link" href="{{ path('admin_invoice_new', {client: client.id, type: 'quote'}) }}">Créer un premier devis</a></div>{% else %}
+        <div class="admin-card admin-list">{% for item in documents %}<a href="{{ path('admin_invoice_show', {id: item.id}) }}"><div><strong>{{ item.number }}</strong><small>{{ item.quote ? 'Devis' : (item.stage == 'deposit' ? 'Acompte' : 'Facture') }} du {{ item.createdAt|date('d/m/Y', 'Europe/Paris') }}</small></div><div class="admin-list-end"><b>{{ item.total is null ? '—' : m.euro(item.total, 2) }}</b>{{ m.state(item) }}</div></a>{% endfor %}</div>
+        {% endif %}
+    </section>
+    <aside class="doc-rail">
+        <section class="admin-card contact-card"><h2>{{ client.contactName ?? 'Coordonnées' }}</h2>
+            {% if client.email %}<a href="mailto:{{ client.email }}">{{ ui.icon('mail') }}{{ client.email }}</a>{% endif %}
+            {% if client.phone %}<a href="tel:{{ client.phone }}">{{ ui.icon('phone') }}{{ client.phone }}</a>{% endif %}
+            <p>{{ client.address|nl2br }}</p>{% if client.vatNumber %}<p class="admin-muted">TVA {{ client.vatNumber }}</p>{% endif %}
+            {% if not client.email %}<a class="text-link" href="{{ path('admin_client_edit', {id: client.id}) }}">Ajouter un e-mail pour lui envoyer ses documents</a>{% endif %}
+        </section>
+        {% if client.note %}<section class="admin-card"><h2>Note interne</h2><p class="pre">{{ client.note }}</p></section>{% endif %}
+        {% if projects %}<section class="admin-card"><h2>Projets partagés</h2><ul class="doc-links">{% for project in projects %}<li><a href="{{ path('admin_project_edit', {id: project.id}) }}"><span>{{ project.name }}<small>mis à jour le {{ project.updatedAt|date('d/m/Y', 'Europe/Paris') }}</small></span></a></li>{% endfor %}</ul></section>{% endif %}
+        {% if prospects %}<section class="admin-card"><h2>Premier contact</h2>{% for prospect in prospects %}<p class="pre">{{ prospect.message ?? 'Sans message' }}</p><small class="admin-muted">{{ prospect.name }}, le {{ prospect.createdAt|date('d/m/Y', 'Europe/Paris') }}</small>{% endfor %}</section>{% endif %}
+    </aside>
+</div>
+{% endblock %}

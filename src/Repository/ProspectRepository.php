@@ -18,6 +18,43 @@ final class ProspectRepository extends ServiceEntityRepository
         return $this->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit, ($page - 1) * $limit);
     }
 
+    /** @return array<string, Prospect[]> fiches par étape ; les étapes closes sont limitées aux plus récentes */
+    public function board(string $search = ''): array
+    {
+        $board = [];
+        foreach (array_keys(Prospect::STATUSES) as $status) {
+            $query = $this->createQueryBuilder('p')->addSelect('c')->leftJoin('p.client', 'c')->where('p.status = :status')->setParameter('status', $status);
+            if ($search !== '') {
+                $query->andWhere("p.firstName LIKE :search OR p.lastName LIKE :search OR CONCAT(p.firstName, ' ', p.lastName) LIKE :search OR p.email LIKE :search OR p.phone LIKE :search OR p.message LIKE :search OR p.note LIKE :search")->setParameter('search', '%'.addcslashes($search, '%_').'%');
+            }
+            $board[$status] = $query->orderBy('p.createdAt', 'DESC')->addOrderBy('p.id', 'DESC')->setMaxResults(in_array($status, ['won', 'lost'], true) ? 30 : 200)->getQuery()->getResult();
+        }
+
+        return $board;
+    }
+
+    /** @return array<string, int> */
+    public function statusCounts(): array
+    {
+        $counts = array_fill_keys(array_keys(Prospect::STATUSES), 0);
+        foreach ($this->createQueryBuilder('p')->select('p.status AS status, COUNT(p.id) AS total')->groupBy('p.status')->getQuery()->getArrayResult() as $row) $counts[$row['status']] = (int) $row['total'];
+
+        return $counts;
+    }
+
+    /** @return Prospect[] demandes récentes sans réponse et rappels arrivés à échéance */
+    public function actionable(\DateTimeImmutable $today): array
+    {
+        return $this->createQueryBuilder('p')->where("(p.status = 'new' AND p.createdAt >= :recent) OR (p.followUpOn IS NOT NULL AND p.followUpOn <= :today)")
+            ->setParameter('recent', $today->modify('-30 days'))->setParameter('today', $today->format('Y-m-d'))->orderBy('p.createdAt', 'DESC')->setMaxResults(30)->getQuery()->getResult();
+    }
+
+    /** @return Prospect[] */
+    public function suggest(string $search): array
+    {
+        return array_slice(array_merge(...array_values($this->board($search))), 0, 20);
+    }
+
     public function countSince(\DateTimeImmutable $date): int
     {
         return (int) $this->createQueryBuilder('p')->select('COUNT(p.id)')

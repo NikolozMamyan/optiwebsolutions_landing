@@ -147,17 +147,50 @@ final class RevenueStats
         return array_map(fn (array $row) => $row + ['age' => (int) $row['date']->diff($now)->format('%a')], $rows);
     }
 
+    /** Montants réellement encaissés dans l'année, par trimestre et selon la date de paiement. */
+    public function receipts(int $year): array
+    {
+        $quarters = array_fill(1, 4, 0.0);
+        $undated = 0;
+        foreach ($this->rows() as $row) {
+            if ($row['type'] !== 'invoice' || !$row['paid']) continue;
+            if (!$row['paidAt']) $undated += $row['year'] === $year ? 1 : 0;
+            elseif ((int) $row['paidAt']->format('Y') === $year) $quarters[intdiv((int) $row['paidAt']->format('n') - 1, 3) + 1] += $row['total'];
+        }
+
+        return ['quarters' => $quarters, 'total' => array_sum($quarters), 'undated' => $undated];
+    }
+
+    /** Devis émis, factures émises et encaissements depuis une date. */
+    public function flow(\DateTimeImmutable $since): array
+    {
+        $flow = ['quotes' => 0, 'quotesTotal' => 0.0, 'invoices' => 0, 'invoicesTotal' => 0.0, 'payments' => 0, 'paymentsTotal' => 0.0];
+        foreach ($this->rows() as $row) {
+            if ($row['date'] >= $since) {
+                $key = $row['type'] === 'quote' ? 'quotes' : 'invoices';
+                ++$flow[$key];
+                $flow[$key.'Total'] += $row['total'];
+            }
+            if ($row['paid'] && $row['paidAt'] && $row['paidAt']->format('Y-m-d') >= $since->format('Y-m-d')) {
+                ++$flow['payments'];
+                $flow['paymentsTotal'] += $row['total'];
+            }
+        }
+
+        return $flow;
+    }
+
     private function rows(): array
     {
         if ($this->rows !== null) return $this->rows;
-        $result = $this->manager->createQuery('SELECT i.id, i.number, i.type, i.clientName, i.total, i.paid, i.createdAt FROM App\Entity\Invoice i WHERE i.total IS NOT NULL')->getArrayResult();
+        $result = $this->manager->createQuery('SELECT i.id, i.number, i.type, i.clientName, i.total, i.paid, i.paidAt, i.createdAt FROM App\Entity\Invoice i WHERE i.total IS NOT NULL')->getArrayResult();
 
         return $this->rows = array_map(function (array $row): array {
             $date = $row['createdAt']->setTimezone($this->zone);
 
             return [
                 'id' => $row['id'], 'number' => $row['number'], 'type' => $row['type'], 'client' => $row['clientName'], 'total' => (float) $row['total'],
-                'paid' => $row['paid'] === true, 'unknown' => $row['paid'] === null, 'date' => $date,
+                'paid' => $row['paid'] === true, 'unknown' => $row['paid'] === null, 'paidAt' => $row['paidAt'], 'date' => $date,
                 'year' => (int) $date->format('Y'), 'month' => (int) $date->format('n'), 'day' => (int) $date->format('j'),
             ];
         }, $result);

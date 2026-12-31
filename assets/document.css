@@ -1,0 +1,37 @@
+/* Page privée d'un devis ou d'une facture, vue par le client. */
+.client-doc { min-height: 100vh; font-size: 17px; background: radial-gradient(900px 520px at 8% -6%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%), radial-gradient(700px 480px at 100% 0, color-mix(in srgb, #f0b35a 15%, transparent), transparent 70%), var(--background); }
+.client-doc > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(1240px, calc(100% - 40px)); margin-inline: auto; padding-block: 26px; }
+.client-doc > header .admin-copy { padding: 9px 14px; border-radius: 99px; background: var(--glass); font-size: 14.5px; }
+.client-doc > main { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 46px; align-items: start; width: min(1240px, calc(100% - 40px)); margin-inline: auto; padding: 24px 0 70px; }
+.client-side { position: sticky; top: 28px; }
+.client-side h1 { font-size: 42px; letter-spacing: -1.4px; line-height: 1.08; text-wrap: balance; }
+.client-side h1 + p { margin-top: 16px; color: var(--muted); }
+.client-side dl { margin: 26px 0 20px; border-block: 1px solid var(--border); }
+.client-side dl div { display: flex; justify-content: space-between; gap: 20px; padding: 11px 0; }
+.client-side dl div + div { border-top: 1px solid var(--border); }
+.client-side dt { color: var(--muted); }
+.client-side dd { margin: 0; font-weight: 550; text-align: right; }
+.client-side .button { min-height: 0; padding: 12px 20px; font-size: 16px; gap: 9px; }
+.client-answer { display: flex; flex-direction: column; gap: 16px; margin-top: 28px; padding: 24px; border: 1px solid var(--border); border-radius: 20px; background: var(--glass); backdrop-filter: blur(16px); }
+.client-answer h2 { font-size: 21px; letter-spacing: -.3px; }
+.client-answer .invoice-field label { font-size: 15px; }
+.client-answer .invoice-field label span { color: var(--muted); font-weight: 400; }
+.client-answer .invoice-field :is(input, textarea) { font-size: 16px; }
+.client-answer .invoice-checkbox { font-size: 15px; line-height: 1.5; }
+.client-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.client-error { padding: 11px 14px; border-radius: 11px; background: var(--danger-soft); color: var(--danger); font-size: 15px; }
+.client-small { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.client-small a { text-decoration: underline; }
+.client-seal { display: block; width: 78px; margin-bottom: 20px; }
+.client-seal svg { width: 100%; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.client-seal circle { stroke-dasharray: 227; animation: seal 1s var(--ease) both; }
+.client-seal path { stroke-dasharray: 50; animation: seal-check .5s .7s var(--ease) both; }
+@keyframes seal { from { stroke-dashoffset: 227; } to { stroke-dashoffset: 0; } }
+@keyframes seal-check { from { stroke-dashoffset: 50; } to { stroke-dashoffset: 0; } }
+@media (max-width: 960px) {
+    .client-doc > main { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-top: 6px; }
+    .client-side { position: static; }
+    .client-side h1 { font-size: 34px; }
+}
+@media (max-width: 480px) { .client-doc > header .admin-copy { padding: 11px; } .client-doc > header .admin-copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (prefers-reduced-motion: reduce) { .client-seal * { animation: none; } }

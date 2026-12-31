@@ -2,10 +2,15 @@
 
 namespace App\Controller;
 
+use App\Entity\Invoice;
 use App\Repository\InvoiceRepository;
 use App\Repository\ProjectRepository;
 use App\Repository\ProspectRepository;
+use App\Service\CsvExport;
+use App\Service\InvoiceService;
 use App\Service\RevenueStats;
+use App\Service\SiteStats;
+use App\Service\TodoList;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +34,7 @@ final class AdminController extends AbstractController
     }
 
     #[Route('/admin', name: 'admin_dashboard', methods: ['GET'])]
-    public function dashboard(ProspectRepository $prospects, ProjectRepository $projects, InvoiceRepository $invoices, RevenueStats $stats): Response
+    public function dashboard(ProspectRepository $prospects, ProjectRepository $projects, InvoiceRepository $invoices, RevenueStats $stats, SiteStats $site, TodoList $todo): Response
     {
         $today = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Paris')))->setTimezone(new \DateTimeZone('UTC'));
         $now = $stats->now();
@@ -44,6 +49,7 @@ final class AdminController extends AbstractController
             'monthGrowth' => $previousMonth['invoiced'] > 0 ? ($currentMonth['invoiced'] - $previousMonth['invoiced']) / $previousMonth['invoiced'] * 100 : null,
             'unpaid' => $unpaid, 'unpaidTotal' => array_sum(array_column($unpaid, 'total')), 'overdue' => array_values(array_filter($unpaid, fn (array $row) => $row['age'] > 30)),
             'incomplete' => $invoices->count(['total' => null]), 'projectCount' => $projects->count([]), 'recentProjects' => array_slice($projects->search(''), 0, 4),
+            'now' => $now, 'todo' => $todo->items(), 'site' => $site->overview(30), 'visits' => $site->series(30), 'flow' => $stats->flow($now->modify('-30 days')) + ['prospects' => $prospects->countSince($today->modify('-29 days'))],
             'dayProgress' => ((int) $now->format('j')) / ((int) $now->format('t')),
         ]);
     }
@@ -56,16 +62,20 @@ final class AdminController extends AbstractController
         $view = $request->query->getString('vue') === 'annees' ? 'annees' : 'mois';
         $series = $view === 'annees' ? $stats->yearly() : $stats->months($year);
 
-        return $this->render('admin/revenue.html.twig', ['years' => $years, 'year' => $year, 'view' => $view, 'series' => $series, 'summary' => $stats->summary($year), 'months' => $stats->months($year)]);
+        return $this->render('admin/revenue.html.twig', ['years' => $years, 'year' => $year, 'view' => $view, 'series' => $series, 'summary' => $stats->summary($year), 'months' => $stats->months($year), 'receipts' => $stats->receipts($year)]);
     }
 
-    #[Route('/admin/prospects', name: 'admin_prospects', methods: ['GET'])]
-    public function prospects(Request $request, ProspectRepository $prospects): Response
+    /** Registre des encaissements d'une année, dans l'ordre des paiements. */
+    #[Route('/admin/chiffre-affaires/recettes.csv', name: 'admin_revenue_receipts', methods: ['GET'])]
+    public function receipts(Request $request, RevenueStats $stats, InvoiceRepository $invoices, CsvExport $csv): Response
     {
-        $total = $prospects->count([]);
-        $pages = max(1, (int) ceil($total / 20));
-        $page = max(1, min($pages, $request->query->getInt('page', 1)));
+        $year = $request->query->getInt('annee', (int) $stats->now()->format('Y'));
+        if ($year < 2000 || $year > 2100) throw $this->createNotFoundException();
+        $rows = array_map(static fn (Invoice $invoice): array => [
+            $invoice->getPaidAt()->format('d/m/Y'), $invoice->getNumber(), $invoice->getClientName(), mb_strimwidth(trim(strtok($invoice->getItems()[0]['description'] ?? '', "\r\n") ?: ''), 0, 120, '…'),
+            (float) $invoice->getTotal(), InvoiceService::BANK_ACCOUNTS[$invoice->getBankAccount()]['label'] ?? null,
+        ], $invoices->receipts($year));
 
-        return $this->render('admin/prospects.html.twig', ['prospects' => $prospects->page($page), 'total' => $total, 'page' => $page, 'pages' => $pages]);
+        return $csv->response('recettes-'.$year.'.csv', ['Encaissée le', 'Facture', 'Client', 'Nature', 'Montant (€)', 'Compte'], $rows);
     }
 }

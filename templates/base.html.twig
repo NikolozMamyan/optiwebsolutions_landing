@@ -84,7 +84,7 @@
         }|json_encode(15)|raw }}</script>
         {% block structured_data %}{% endblock %}
     </head>
-    <body data-controller="reveal cursor{% if analytics_enabled %} analytics{% endif %}"{% if analytics_enabled %} data-analytics-id-value="{{ google_analytics_id }}"{% endif %}>
+    <body data-measure-url-value="{{ path('site_measure') }}" data-controller="reveal cursor measure{% if analytics_enabled %} analytics{% endif %}"{% if analytics_enabled %} data-analytics-id-value="{{ google_analytics_id }}"{% endif %}>
         <span class="cursor-ring" data-cursor-target="ring" aria-hidden="true"></span>
         <a class="skip-link" href="#contenu">{{ 'Aller au contenu'|trans }}</a>
         {% block body %}{% endblock %}
