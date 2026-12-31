@@ -34,6 +34,7 @@
                         <div class="invoice-actions"><button class="button button-dark" type="submit">Enregistrer</button>
                         {% if prospect.client %}<a class="button button-outline" href="{{ path('admin_client_show', {id: prospect.client.id}) }}">Fiche de {{ prospect.client.company }}</a>{% else %}<a class="button button-outline" href="{{ path('admin_client_new', {prospect: prospect.id}) }}">Créer le client et le devis</a>{% endif %}</div>
                     </form>
+                    <form class="spam-form" method="post" action="{{ path('admin_prospect_spam', {id: prospect.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('prospect_spam_' ~ prospect.id) }}"><p>Message indésirable ? Cette adresse, ce téléphone et ce texte ne pourront plus passer par le formulaire.</p><button class="admin-copy is-danger" type="submit">{{ ui.icon('ban') }}Marquer comme spam</button></form>
                     <pre class="sr-only" data-copy-target="text">{{ 'Prénom : ' ~ prospect.firstName ~ "\nNom : " ~ prospect.lastName ~ "\nE-mail : " ~ prospect.email ~ "\nTéléphone : " ~ (prospect.phone ?? 'Non renseigné') ~ "\nMessage :\n    " ~ ((prospect.message ?? 'Non renseigné')|replace({"\n": "\n    "})) ~ "\nReçu le : " ~ prospect.createdAt|date('d/m/Y H:i', 'Europe/Paris') }}</pre>
                 </div></dialog>
             </article>
@@ -42,6 +43,12 @@
     </section>
 {% endfor %}
 </div>
+{% endif %}
+{% if spam %}
+<details class="admin-card spam-list"><summary>{{ ui.icon('ban') }}Indésirables<b>{{ spam|length }}</b><span>Leurs envois sont refusés</span></summary>
+    <ul>{% for prospect in spam %}<li><div><strong>{{ prospect.name }}</strong><small>{{ prospect.email }}{% if prospect.phone %}, {{ prospect.phone }}{% endif %}, reçu le {{ prospect.createdAt|date('d/m/Y', 'Europe/Paris') }}</small>{% if prospect.message %}<p>{{ prospect.message|slice(0, 180) ~ (prospect.message|length > 180 ? '…' : '') }}</p>{% endif %}</div>
+        <form method="post" action="{{ path('admin_prospect_spam', {id: prospect.id}) }}" data-swap><input type="hidden" name="_token" value="{{ csrf_token('prospect_spam_' ~ prospect.id) }}"><button class="admin-copy" type="submit">Débloquer</button></form></li>{% endfor %}</ul>
+</details>
 {% endif %}
 </div>
 <dialog class="admin-dialog" id="nouveau" data-controller="dialog" data-dialog-target="dialog" data-dialog-anchor-value="nouveau" data-action="click->dialog#backdrop" aria-labelledby="nouveau-title"><div class="admin-dialog-body">

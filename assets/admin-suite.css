@@ -286,6 +286,19 @@ kbd { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); bord
 .sheet .prospect-message { width: auto; max-height: 240px; margin-bottom: 20px; padding: 15px 17px; border-radius: 13px; background: var(--surface-alt); font-size: 15px; overflow-y: auto; }
 .sheet .prospect-message p { margin-top: 0; }
 .admin-dialog .invoice-grid { margin-bottom: 20px; }
+.spam-form { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.spam-form p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.spam-form .admin-copy { flex: 0 0 auto; }
+.admin-shell .spam-list { margin-top: 16px; padding: 0 20px; }
+.spam-list summary { display: flex; align-items: center; gap: 10px; padding: 16px 0; cursor: pointer; font-size: 15px; font-weight: 500; list-style: none; }
+.spam-list summary::-webkit-details-marker { display: none; }
+.spam-list summary .icon { width: 17px; height: 17px; color: var(--muted); }
+.spam-list summary b { padding: 0 8px; border-radius: 99px; background: var(--surface-alt); font-size: 12.5px; }
+.spam-list summary span { margin-left: auto; color: var(--muted); font-size: 13.5px; font-weight: 400; }
+.spam-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--border); }
+.spam-list strong { font-weight: 550; }
+.spam-list small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.spam-list li p { margin-top: 5px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .stage { padding: 3px 9px; border-radius: 99px; background: var(--surface-alt); color: var(--muted); font-size: 12.5px; }
 .stage.is-new { background: var(--amber-soft); color: var(--amber); }
 .stage.is-won { background: var(--accent-soft); color: var(--text); }
@@ -390,6 +403,8 @@ kbd { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); bord
     .admin-heading .admin-segmented a { flex: 1; padding-inline: 8px; text-align: center; }
     .admin-dialog-body { padding: 20px; }
     .results-head { flex-wrap: wrap; }
+    .spam-form { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .spam-list summary span { display: none; }
     .toasts { right: 14px; bottom: 14px; width: calc(100% - 28px); }
 }
 @media (prefers-reduced-motion: reduce) {

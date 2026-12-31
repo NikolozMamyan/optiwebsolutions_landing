@@ -11,6 +11,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Prospect
 {
     public const STATUSES = ['new' => 'À traiter', 'contacted' => 'Contacté', 'quoted' => 'Devis envoyé', 'won' => 'Gagné', 'lost' => 'Perdu'];
+    /** Hors du tableau de suivi : les prochains envois de cet expéditeur sont refusés. */
+    public const SPAM = 'spam';
     public const ORIGINS = ['site' => 'Site web', 'phone' => 'Téléphone', 'referral' => 'Recommandation', 'network' => 'Réseau', 'other' => 'Autre'];
 
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
@@ -61,9 +63,9 @@ class Prospect
 
     public function setStatus(string $status): void
     {
-        if (!isset(self::STATUSES[$status])) throw new \InvalidArgumentException('Statut de prospect inconnu.');
+        if ($status !== self::SPAM && !isset(self::STATUSES[$status])) throw new \InvalidArgumentException('Statut de prospect inconnu.');
         $this->status = $status;
-        if (in_array($status, ['won', 'lost'], true)) $this->followUpOn = null;
+        if (in_array($status, ['won', 'lost', self::SPAM], true)) $this->followUpOn = null;
     }
 
     public function setOrigin(string $origin): void { $this->origin = isset(self::ORIGINS[$origin]) ? $origin : 'other'; }
@@ -77,7 +79,26 @@ class Prospect
     public function getNote(): ?string { return $this->note; }
     public function getFollowUpOn(): ?\DateTimeImmutable { return $this->followUpOn; }
     public function getClient(): ?Client { return $this->client; }
-    public function isOpen(): bool { return !in_array($this->status, ['won', 'lost'], true); }
+    public function isOpen(): bool { return !in_array($this->status, ['won', 'lost', self::SPAM], true); }
+    public function isSpam(): bool { return $this->status === self::SPAM; }
+
+    /** Même expéditeur : même adresse (alias « +mot » et points Gmail ignorés), même téléphone ou même message recopié. */
+    public function sameSender(self $other): bool
+    {
+        return array_intersect_assoc($this->fingerprint(), $other->fingerprint()) !== [];
+    }
+
+    /** @return array<string, string> */
+    private function fingerprint(): array
+    {
+        [$local, $domain] = explode('@', $this->email, 2) + [1 => ''];
+        $local = explode('+', $local, 2)[0];
+        if (in_array($domain, ['gmail.com', 'googlemail.com'], true)) [$local, $domain] = [str_replace('.', '', $local), 'gmail.com'];
+        $phone = preg_replace('/^(?:00)?33|^0/', '', (string) preg_replace('/\D/', '', (string) $this->phone));
+        $message = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) $this->message)));
+
+        return ['email' => $local.'@'.$domain] + (strlen($phone) >= 8 ? ['phone' => $phone] : []) + (mb_strlen($message) >= 40 ? ['message' => $message] : []);
+    }
     public function getName(): string { return trim($this->firstName.' '.$this->lastName); }
     public function getId(): ?int { return $this->id; }
     public function getFirstName(): string { return $this->firstName; }

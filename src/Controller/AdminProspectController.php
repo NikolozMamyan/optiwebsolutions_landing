@@ -21,7 +21,7 @@ final class AdminProspectController extends AbstractController
     {
         $search = mb_substr(trim($request->query->getString('q')), 0, 200);
 
-        return $this->render('admin/prospects.html.twig', ['board' => $prospects->board($search), 'counts' => $prospects->statusCounts(), 'statuses' => Prospect::STATUSES, 'origins' => Prospect::ORIGINS, 'q' => $search, 'opened' => $request->query->getInt('fiche')]);
+        return $this->render('admin/prospects.html.twig', ['board' => $prospects->board($search), 'spam' => $prospects->spam(), 'counts' => $prospects->statusCounts(), 'statuses' => Prospect::STATUSES, 'origins' => Prospect::ORIGINS, 'q' => $search, 'opened' => $request->query->getInt('fiche')]);
     }
 
     #[Route('/export.csv', name: '_export', methods: ['GET'])]
@@ -31,7 +31,7 @@ final class AdminProspectController extends AbstractController
         $rows = array_map(static fn (Prospect $prospect): array => [
             $prospect->getCreatedAt()->setTimezone($zone)->format('d/m/Y H:i'), $prospect->getFirstName(), $prospect->getLastName(), $prospect->getEmail(), $prospect->getPhone(), Prospect::STATUSES[$prospect->getStatus()],
             $prospect->getOriginLabel(), $prospect->getClient()?->getCompany(), $prospect->getFollowUpOn()?->format('d/m/Y'), $prospect->getMessage(), $prospect->getNote(),
-        ], $prospects->findBy([], ['createdAt' => 'DESC']));
+        ], $prospects->findBy(['status' => array_keys(Prospect::STATUSES)], ['createdAt' => 'DESC']));
 
         return $csv->response('prospects-'.date('Y-m-d').'.csv', ['Reçu le', 'Prénom', 'Nom', 'E-mail', 'Téléphone', 'Étape', 'Origine', 'Client', 'Rappel', 'Message', 'Note'], $rows);
     }
@@ -72,6 +72,21 @@ final class AdminProspectController extends AbstractController
         }
         $manager->flush();
         $this->addFlash('success', $prospect->getName().' : '.mb_strtolower(Prospect::STATUSES[$prospect->getStatus()]).'.');
+
+        return $this->redirectToRoute('admin_prospects', status: Response::HTTP_SEE_OTHER);
+    }
+
+    /** Bloque un expéditeur, ou le débloque : ses autres demandes suivent. */
+    #[Route('/{id<\d+>}/spam', name: '_spam', methods: ['POST'])]
+    public function spam(Request $request, #[MapEntity(id: 'id')] Prospect $prospect, ProspectRepository $prospects, EntityManagerInterface $manager): Response
+    {
+        $this->check($request, 'prospect_spam_'.$prospect->getId());
+        $block = !$prospect->isSpam();
+        // Seules les demandes jamais traitées suivent : une fiche déjà avancée n'est pas retirée du tableau.
+        $others = array_filter($block ? $prospects->findBy(['status' => 'new']) : $prospects->spam(), static fn (Prospect $other): bool => $other !== $prospect && $other->sameSender($prospect));
+        foreach ([$prospect, ...$others] as $item) $item->setStatus($block ? Prospect::SPAM : 'new');
+        $manager->flush();
+        $this->addFlash('success', $block ? $prospect->getName().' est bloqué : ses prochains envois seront refusés.' : $prospect->getName().' est débloqué et revient dans « À traiter ».');
 
         return $this->redirectToRoute('admin_prospects', status: Response::HTTP_SEE_OTHER);
     }

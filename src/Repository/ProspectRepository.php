@@ -15,7 +15,7 @@ final class ProspectRepository extends ServiceEntityRepository
 
     public function page(int $page, int $limit = 20): array
     {
-        return $this->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit, ($page - 1) * $limit);
+        return $this->findBy(['status' => array_keys(Prospect::STATUSES)], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit, ($page - 1) * $limit);
     }
 
     /** @return array<string, Prospect[]> fiches par étape ; les étapes closes sont limitées aux plus récentes */
@@ -37,7 +37,8 @@ final class ProspectRepository extends ServiceEntityRepository
     public function statusCounts(): array
     {
         $counts = array_fill_keys(array_keys(Prospect::STATUSES), 0);
-        foreach ($this->createQueryBuilder('p')->select('p.status AS status, COUNT(p.id) AS total')->groupBy('p.status')->getQuery()->getArrayResult() as $row) $counts[$row['status']] = (int) $row['total'];
+        // Les indésirables sont comptés à part.
+        foreach ($this->createQueryBuilder('p')->select('p.status AS status, COUNT(p.id) AS total')->where('p.status <> :spam')->setParameter('spam', Prospect::SPAM)->groupBy('p.status')->getQuery()->getArrayResult() as $row) $counts[$row['status']] = (int) $row['total'];
 
         return $counts;
     }
@@ -55,9 +56,22 @@ final class ProspectRepository extends ServiceEntityRepository
         return array_slice(array_merge(...array_values($this->board($search))), 0, 20);
     }
 
+    /** @return Prospect[] expéditeurs bloqués, du plus récent au plus ancien */
+    public function spam(): array
+    {
+        return $this->findBy(['status' => Prospect::SPAM], ['createdAt' => 'DESC', 'id' => 'DESC']);
+    }
+
+    public function isBlocked(Prospect $sender): bool
+    {
+        foreach ($this->spam() as $spam) if ($spam->sameSender($sender)) return true;
+
+        return false;
+    }
+
     public function countSince(\DateTimeImmutable $date): int
     {
         return (int) $this->createQueryBuilder('p')->select('COUNT(p.id)')
-            ->where('p.createdAt >= :date')->setParameter('date', $date)->getQuery()->getSingleScalarResult();
+            ->where('p.createdAt >= :date AND p.status <> :spam')->setParameter('date', $date)->setParameter('spam', Prospect::SPAM)->getQuery()->getSingleScalarResult();
     }
 }

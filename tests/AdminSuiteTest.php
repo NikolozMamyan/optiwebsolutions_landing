@@ -244,6 +244,45 @@ final class AdminSuiteTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Premier contact');
     }
 
+    public function testSpamSenderIsBlockedThenUnblocked(): void
+    {
+        $token = $this->client->request('GET', '/contact')->filter('input[name="_token"]')->attr('value');
+        $send = function (array $data) use ($token): int {
+            static::getContainer()->get('cache.rate_limiter')->clear();
+            $this->client->request('POST', '/contact/demande', ['_token' => $token, 'firstName' => 'Robot', 'lastName' => 'Test', 'phone' => '', 'message' => '', ...$data]);
+
+            return $this->client->getResponse()->getStatusCode();
+        };
+        $count = fn (): int => $this->manager()->getRepository(Prospect::class)->count(['lastName' => 'Test', 'firstName' => 'Robot']);
+        $text = 'Augmentez votre trafic dès demain grâce à notre offre exclusive.';
+        self::assertSame(201, $send(['email' => 'suite-test-spam@example.invalid', 'phone' => '+33 6 00 00 00 01', 'message' => $text]));
+        self::assertSame(201, $send(['email' => 'suite-test-spam@example.invalid']));
+        $prospect = $this->manager()->getRepository(Prospect::class)->findOneBy(['phone' => '+33 6 00 00 00 01']);
+        $url = '/admin/prospects/'.$prospect->getId().'/spam';
+        $this->client->request('POST', $url, ['_token' => 'faux']);
+        self::assertResponseStatusCodeSame(403);
+
+        // Les demandes non traitées du même expéditeur suivent et quittent le tableau.
+        $form = $this->client->request('GET', '/admin/prospects')->filter('form[action="'.$url.'"]')->form()->getPhpValues();
+        $this->client->request('POST', $url, $form);
+        self::assertResponseRedirects('/admin/prospects', 303);
+        $crawler = $this->client->followRedirect();
+        self::assertSame(2, $crawler->filter('.spam-list li')->count());
+        self::assertStringNotContainsString('suite-test-spam', $crawler->filter('#results .board, #results .admin-empty')->text());
+
+        // Même adresse avec un alias, même téléphone écrit autrement ou même texte : refusés, sans rien enregistrer.
+        self::assertSame(422, $send(['email' => 'Suite-Test-Spam+promo@example.invalid']));
+        self::assertSame(422, $send(['email' => 'suite-test-autre@example.invalid', 'phone' => '06 00 00 00 01']));
+        self::assertSame(422, $send(['email' => 'suite-test-autre@example.invalid', 'message' => mb_strtoupper($text).'  ']));
+        self::assertSame(2, $count());
+        self::assertSame(201, $send(['email' => 'suite-test-client@example.invalid', 'message' => 'Bonjour']));
+
+        $form = $this->client->request('GET', '/admin/prospects')->filter('.spam-list form[action="'.$url.'"]')->form()->getPhpValues();
+        $this->client->request('POST', $url, $form);
+        self::assertSame(0, $this->client->followRedirect()->filter('.spam-list')->count());
+        self::assertSame(201, $send(['email' => 'suite-test-spam@example.invalid']));
+    }
+
     public function testVisitsAreMeasuredWithoutTheAdministratorNorRobots(): void
     {
         $count = fn (): int => (int) $this->manager()->getConnection()->fetchOne('SELECT COUNT(*) FROM site_visit');

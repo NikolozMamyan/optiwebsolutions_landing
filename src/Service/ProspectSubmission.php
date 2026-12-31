@@ -3,12 +3,13 @@
 namespace App\Service;
 
 use App\Entity\Prospect;
+use App\Repository\ProspectRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class ProspectSubmission
 {
-    public function __construct(private EntityManagerInterface $manager, private ValidatorInterface $validator, private ProspectAlert $alert) {}
+    public function __construct(private EntityManagerInterface $manager, private ValidatorInterface $validator, private ProspectAlert $alert, private ProspectRepository $prospects) {}
 
     public function submit(array $data): array
     {
@@ -26,6 +27,9 @@ final class ProspectSubmission
             $errors[$violation->getPropertyPath()] = $violation->getMessage();
         }
         if ($errors) return $errors;
+
+        // Le visiteur voit le message d'erreur habituel : rien ne lui indique qu'il est bloqué.
+        if ($this->prospects->isBlocked($prospect)) return ['form' => 'refused'];
 
         $this->manager->persist($prospect);
         $this->manager->flush();
