@@ -27,7 +27,7 @@ final class ClientRepository extends ServiceEntityRepository
     /** @return array<int, array{count: int, total: float}> documents et montant facturé par client */
     public function documentStats(): array
     {
-        $rows = $this->getEntityManager()->createQuery("SELECT IDENTITY(i.client) AS client, COUNT(i.id) AS count, SUM(CASE WHEN i.type = 'invoice' THEN i.total ELSE 0 END) AS total FROM App\Entity\Invoice i WHERE i.client IS NOT NULL GROUP BY i.client")->getArrayResult();
+        $rows = $this->getEntityManager()->createQuery("SELECT IDENTITY(i.client) AS client, COUNT(i.id) AS count, SUM(CASE WHEN i.type = 'invoice' THEN i.total ELSE 0 END) AS total FROM App\Entity\Invoice i WHERE i.client IS NOT NULL AND ".InvoiceRepository::NOT_BILLED." GROUP BY i.client")->getArrayResult();
         $stats = [];
         foreach ($rows as $row) $stats[(int) $row['client']] = ['count' => (int) $row['count'], 'total' => (float) $row['total']];
 

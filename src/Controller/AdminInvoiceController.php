@@ -49,7 +49,7 @@ final class AdminInvoiceController extends AbstractController
     }
 
     #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
-    public function show(#[MapEntity(id: 'id')] Invoice $invoice, InvoiceRepository $invoices, QuoteBilling $billing, DocumentMailer $mailer, EntityManagerInterface $manager): Response
+    public function show(#[MapEntity(id: 'id')] Invoice $invoice, QuoteBilling $billing, DocumentMailer $mailer, EntityManagerInterface $manager): Response
     {
         if (!$invoice->getShareToken()) {
             $invoice->ensureShareToken();
@@ -57,7 +57,7 @@ final class AdminInvoiceController extends AbstractController
         }
 
         return $this->render('admin/invoices/show.html.twig', [
-            'invoice' => $invoice, 'progress' => $invoice->isQuote() ? $billing->progress($invoice) : null, 'siblings' => $invoice->getSource() ? $invoices->billedFrom($invoice->getSource()) : [],
+            'invoice' => $invoice, 'progress' => $invoice->isQuote() ? $billing->progress($invoice) : null, 'origin' => $invoice->getSource() ? $billing->progress($invoice->getSource()) : null,
             'link' => $mailer->link($invoice), 'mailReady' => $mailer->isReady(),
             'drafts' => $invoice->isComplete() ? ['send' => $mailer->draft($invoice), 'reminder' => $mailer->draft($invoice, true)] : null, 'depositToken' => bin2hex(random_bytes(16)),
         ]);
@@ -196,6 +196,23 @@ final class AdminInvoiceController extends AbstractController
         $this->addFlash('success', $message);
 
         return $this->document($invoice);
+    }
+
+    #[Route('/{id<\d+>}/supprimer', name: 'delete', methods: ['POST'])]
+    public function delete(Request $request, #[MapEntity(id: 'id')] Invoice $invoice, QuoteBilling $billing): Response
+    {
+        $this->check($request, 'invoice_delete_'.$invoice->getId());
+        $label = ($invoice->isQuote() ? 'Devis ' : 'Facture ').$invoice->getNumber();
+        try {
+            $billing->remove($invoice, $request->request->getBoolean('withQuote'));
+        } catch (\DomainException $error) {
+            $this->addFlash('error', $error->getMessage());
+
+            return $this->document($invoice);
+        }
+        $this->addFlash('success', $label.' supprimé'.($invoice->isQuote() ? '' : 'e').'.');
+
+        return $this->redirectToRoute('admin_invoice_index', status: Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id<\d+>}/apercu', name: 'preview', methods: ['GET'])]

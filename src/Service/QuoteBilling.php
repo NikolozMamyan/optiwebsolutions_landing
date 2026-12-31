@@ -6,7 +6,7 @@ use App\Entity\Invoice;
 use App\Repository\InvoiceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
-/** Transforme un devis en factures (totalité, acomptes, solde) et émet les factures récurrentes. */
+/** Transforme un devis en factures (totalité, acomptes, solde), émet les factures récurrentes et supprime les documents. */
 final class QuoteBilling
 {
     public function __construct(
@@ -81,6 +81,25 @@ final class QuoteBilling
             $invoice->setRecurrence(null);
 
             return $created;
+        });
+    }
+
+    /** Supprime un document et, sur demande, le devis dont la facture provenait. Le numéro n'est jamais réattribué. */
+    public function remove(Invoice $invoice, bool $withQuote = false): void
+    {
+        $this->manager->wrapInTransaction(function () use ($invoice, $withQuote): void {
+            $quote = $invoice->getSource();
+            $this->manager->getConnection()->fetchOne('SELECT id FROM invoice WHERE id = ? FOR UPDATE', [($quote ?? $invoice)->getId()]);
+            $bills = $this->invoices->billedFrom($quote ?? $invoice);
+            if (!$quote && $bills) throw new \DomainException('Ce devis fait partie de l’historique de '.$bills[0]->getNumber().' : supprimez d’abord cette facture.');
+            foreach ($bills as $bill) {
+                if ($bill !== $invoice && in_array($invoice->getNumber(), array_column($bill->getDeductions(), 'number'), true)) throw new \DomainException('Cet acompte est déduit de '.$bill->getNumber().' : supprimez d’abord cette facture.');
+            }
+            $this->manager->remove($invoice);
+            if ($quote && $withQuote && count($bills) === 1) {
+                $this->manager->flush();
+                $this->manager->remove($quote);
+            }
         });
     }
 

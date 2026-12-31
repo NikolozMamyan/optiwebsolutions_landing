@@ -61,10 +61,15 @@ kbd { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); bord
 .admin-copy:hover { border-color: var(--accent); color: var(--accent); }
 .admin-table .admin-copy { display: inline-flex; }
 .admin-copy.is-quiet { border-color: transparent; background: none; color: var(--muted); }
+.admin-copy.is-danger:hover { border-color: var(--danger); color: var(--danger); }
+.admin-copy.is-icon { padding-inline: 9px; }
+.button-danger { background: var(--danger); color: #fff; }
+[data-theme='dark'] .button-danger { background: #c94a4a; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .has-icon { display: flex !important; width: max-content; margin-top: 3px; align-items: center; gap: 5px; }
 .has-icon .icon { width: 13px; height: 13px; }
 .admin-shell .admin-card { background: var(--glass); backdrop-filter: blur(14px); }
+.admin-shell .admin-table-wrap { position: relative; }
 .admin-shell .admin-table-wrap, .admin-shell .invoice-panel, .admin-shell .admin-empty { background: var(--glass); }
 .admin-card > h2, .doc-rail h2 { margin-bottom: 12px; font-size: 17px; letter-spacing: -.2px; }
 .admin-card h3 { margin: 22px 0 12px; font-size: 14px; color: var(--muted); font-weight: 500; }
@@ -230,7 +235,9 @@ kbd { margin-left: auto; padding: 2px 7px; border: 1px solid var(--border); bord
 .timeline li::before { content: ''; position: absolute; top: 6px; left: 2px; width: 10px; height: 10px; border: 2px solid var(--muted); border-radius: 50%; }
 .timeline li:not(:last-child)::after { content: ''; position: absolute; top: 20px; bottom: -4px; left: 6px; width: 2px; background: var(--border); }
 .timeline .is-done::before { border-color: var(--accent); background: var(--accent); }
+.timeline .is-quote::before { background: var(--background); }
 .timeline strong { display: block; font-weight: 500; }
+.timeline strong a { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
 .timeline time { color: var(--muted); font-size: 13.5px; }
 .doc-rail .project-link { max-width: 100%; margin-bottom: 10px; }
 .doc-rail .project-link span { min-width: 0; overflow-wrap: anywhere; }

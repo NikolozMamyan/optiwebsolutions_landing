@@ -113,6 +113,53 @@ final class AdminSuiteTest extends WebTestCase
         self::assertSame(0, $this->client->request('GET', $url)->filter('#facturer form')->count());
     }
 
+    public function testBilledQuoteLeavesTheListAndDocumentsCanBeDeleted(): void
+    {
+        $quote = $this->document('quote');
+        $url = '/admin/factures/'.$quote->getId();
+        $rows = fn (string $query = ''): string => implode(' ', $this->client->request('GET', '/admin/factures?q=suite-test'.$query)->filter('tr[data-href] .row-link')->each(static fn ($row): string => $row->text()));
+        $delete = function (int $id, array $extra = []): void {
+            $form = $this->client->request('GET', '/admin/factures/'.$id)->filter('#supprimer form')->form()->getPhpValues();
+            $this->client->request('POST', '/admin/factures/'.$id.'/supprimer', [...$form, ...$extra]);
+        };
+        $bill = function (array $extra) use ($url, $quote): Invoice {
+            $form = $this->client->request('GET', $url)->filter('#facturer form')->form()->getPhpValues();
+            $this->client->request('POST', $url.'/facturer', [...$form, ...$extra]);
+            $this->manager()->clear();
+
+            return $this->manager()->getRepository(Invoice::class)->findBy(['source' => $quote->getId()], ['id' => 'DESC'])[0];
+        };
+        self::assertSame($quote->getNumber(), $rows());
+
+        // Avec un acompte, le devis quitte la liste générale et reste dans l'onglet Devis jusqu'au solde.
+        $deposit = $bill(['mode' => 'deposit', 'amount' => '400']);
+        self::assertSame($deposit->getNumber(), $rows());
+        self::assertSame($quote->getNumber(), $rows('&type=quote'));
+        $balance = $bill(['mode' => 'balance']);
+        self::assertSame($balance->getNumber().' '.$deposit->getNumber(), $rows());
+        self::assertSame('', $rows('&type=quote'));
+        self::assertStringContainsString($quote->getNumber(), $this->client->request('GET', '/admin/factures/'.$balance->getId())->filter('.timeline')->text());
+        self::assertSame(2, $this->client->request('GET', '/admin/factures?q='.$quote->getNumber())->filter('tr[data-href]')->count());
+
+        // Ni le devis d'une facture, ni un acompte déjà déduit ne disparaissent par accident.
+        foreach ([$quote->getId(), $deposit->getId()] as $id) {
+            $delete($id);
+            self::assertStringContainsString('supprimez d’abord cette facture', $this->toast());
+        }
+        $this->client->request('POST', '/admin/factures/'.$balance->getId().'/supprimer', ['_token' => 'faux']);
+        self::assertResponseStatusCodeSame(403);
+
+        $delete($balance->getId());
+        self::assertResponseRedirects('/admin/factures', 303);
+        self::assertSame($quote->getNumber(), $rows('&type=quote'));
+        // Le numéro supprimé n'est pas réattribué.
+        self::assertNotSame($balance->getNumber(), $bill(['mode' => 'balance'])->getNumber());
+        $delete($this->manager()->getRepository(Invoice::class)->findBy(['source' => $quote->getId()], ['id' => 'DESC'])[0]->getId());
+        $delete($deposit->getId(), ['withQuote' => '1']);
+        self::assertSame('', $rows());
+        self::assertNull($this->manager()->getRepository(Invoice::class)->findOneBy(['clientName' => 'suite-test-client']));
+    }
+
     public function testRecurringInvoicePreparesTheNextPeriod(): void
     {
         $invoice = $this->document('invoice', '180', ['dateStart' => '2026-01-01', 'dateEnd' => '2026-01-31', 'recurrence' => 'monthly']);

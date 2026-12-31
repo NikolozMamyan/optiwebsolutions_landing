@@ -10,6 +10,9 @@ use Doctrine\Persistence\ManagerRegistry;
 
 final class InvoiceRepository extends ServiceEntityRepository
 {
+    /** Un devis déjà facturé laisse la place à sa facture, qui en garde l'historique. */
+    public const NOT_BILLED = 'NOT EXISTS (SELECT 1 FROM App\Entity\Invoice b WHERE b.source = i)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Invoice::class);
@@ -47,7 +50,7 @@ final class InvoiceRepository extends ServiceEntityRepository
     public function actionable(\DateTimeImmutable $today): array
     {
         return $this->createQueryBuilder('i')->addSelect('c')->leftJoin('i.client', 'c')->where('i.total IS NOT NULL')
-            ->andWhere("(i.type = 'quote' AND (i.quoteStatus IN ('draft', 'sent') OR (i.quoteStatus = 'accepted' AND NOT EXISTS (SELECT 1 FROM App\Entity\Invoice b WHERE b.source = i)))) OR (i.type = 'invoice' AND i.paid = false AND i.dueDate < :today) OR (i.nextIssueOn IS NOT NULL AND i.nextIssueOn <= :today)")
+            ->andWhere("(i.type = 'quote' AND (i.quoteStatus IN ('draft', 'sent') OR (i.quoteStatus = 'accepted' AND ".self::NOT_BILLED."))) OR (i.type = 'invoice' AND i.paid = false AND i.dueDate < :today) OR (i.nextIssueOn IS NOT NULL AND i.nextIssueOn <= :today)")
             ->setParameter('today', $today->format('Y-m-d'))->orderBy('i.id', 'ASC')->setMaxResults(200)->getQuery()->getResult();
     }
 
@@ -60,7 +63,8 @@ final class InvoiceRepository extends ServiceEntityRepository
     /** @return Invoice[] */
     public function ofClient(Client $client): array
     {
-        return $this->findBy(['client' => $client], ['createdAt' => 'DESC', 'id' => 'DESC']);
+        return $this->createQueryBuilder('i')->where('i.client = :client')->andWhere(self::NOT_BILLED)->setParameter('client', $client)
+            ->orderBy('i.createdAt', 'DESC')->addOrderBy('i.id', 'DESC')->getQuery()->getResult();
     }
 
     public function countLate(): int
@@ -83,8 +87,10 @@ final class InvoiceRepository extends ServiceEntityRepository
     {
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('Y-m-d');
         $query = $this->createQueryBuilder('i');
+        // Parmi les devis, ceux dont il reste un solde à facturer restent visibles.
+        $query->where($type === 'quote' || isset(Invoice::QUOTE_STATUSES[$status]) ? "NOT EXISTS (SELECT 1 FROM App\Entity\Invoice b WHERE b.source = i AND b.stage = 'balance')" : self::NOT_BILLED);
         if ($search !== '') {
-            $query->andWhere('i.clientName LIKE :search OR i.number LIKE :search')->setParameter('search', '%'.$search.'%');
+            $query->leftJoin('i.source', 'origin')->andWhere('i.clientName LIKE :search OR i.number LIKE :search OR origin.number LIKE :search')->setParameter('search', '%'.$search.'%');
         }
         if (in_array($type, ['invoice', 'quote'], true)) {
             $query->andWhere('i.type = :type')->setParameter('type', $type);
